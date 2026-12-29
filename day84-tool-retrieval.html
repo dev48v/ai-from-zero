@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AIFromZero &middot; Day 84 &mdash; Too many tools: tool retrieval, measured</title>
+<style>
+  :root { --ink:#0f172a; --sub:#475569; --line:#e2e8f0; --bg:#f8fafc; --accent:#0369a1; --s1:#257de0; --s2:#f47230; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Inter",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1152px; margin:0 auto; padding:16px; }
+  @media (min-width:768px){ .wrap { padding:24px; } }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  @media (max-width:767px){ header { position:static; } }
+  .kicker { font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--accent); margin:0 0 8px; }
+  h1 { font-size:19px; line-height:1.5; font-weight:900; margin:0 0 12px; }
+  @media (min-width:768px){ h1 { font-size:22px; } }
+  h2 { font-size:24px; font-weight:900; margin:0 0 8px; }
+  h3 { font-size:19px; font-weight:800; margin:20px 0 6px; }
+  p { line-height:1.6; margin:0 0 12px; }
+  a { color:var(--accent); }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:600; padding:8px 20px; border:0; border-radius:8px; background:#f1f5f9; cursor:pointer; }
+  .tabs button.tab-active { background:#0f172a; color:#fff; }
+  .hidden { display:none; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.12); padding:20px; min-width:0; }
+  .stack > * + * { margin-top:20px; }
+  .grid2 { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .grid2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .lbl { font-size:12px; font-weight:800; letter-spacing:.1em; color:#64748b; margin:0 0 8px; }
+  .note { font-size:12.5px; color:#475569; margin:8px 0 0; line-height:1.55; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:11.5px; overflow-x:auto; line-height:1.4; margin:0; white-space:pre; }
+  code { background:#f1f5f9; padding:1px 4px; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+  .tblwrap { overflow-x:auto; }
+  table.num { border-collapse:collapse; width:100%; min-width:560px; }
+  table.num.tight { min-width:430px; }
+  #tHits, #tWorked, #tFix { min-width:720px; }
+  table.num td, table.num th { padding:4px 9px; font-variant-numeric:tabular-nums; }
+  table.num th { font-size:11px; letter-spacing:.05em; color:#64748b; text-align:right; font-weight:700; vertical-align:bottom; }
+  table.num th:first-child, table.num td:first-child { text-align:left; }
+  table.num td { text-align:right; font-size:12.5px; border-top:1px solid var(--line); }
+  table.num td.l, table.num th.l { text-align:left; }
+  table.num td code { white-space:nowrap; }
+  tr.here td { background:#f0fdfa; font-weight:700; }
+  tr.dim td { color:#94a3b8; }
+  tr.cut td { border-top:2px dashed #94a3b8; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800; white-space:nowrap; }
+  .pill.good { background:#dcfce7; color:#166534; }
+  .pill.bad { background:#fee2e2; color:#991b1b; }
+  .pill.flat { background:#f1f5f9; color:#475569; }
+  .ok { color:#166534; font-weight:800; }
+  .warn { color:#991b1b; font-weight:800; }
+  #selftest div { display:grid; grid-template-columns:52px minmax(0,1fr); gap:8px; font-size:12.5px; padding:3px 0; border-top:1px solid var(--line); align-items:start; }
+  #selftest div span.m { grid-column:2; font-size:11.5px; color:#64748b; }
+  .ctl { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 10px; }
+  .ctl input[type=range] { flex:1; min-width:90px; }
+  .ctl input[type=number], .ctl select, .ctl input[type=text] { font:inherit; font-size:14px; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--ink); min-width:0; }
+  .ctl input[type=text] { flex:1 1 320px; width:100%; }
+  .ctl select { max-width:100%; }
+  .ctl .lbl { margin:0; min-width:96px; }
+  .ctl .v { font-variant-numeric:tabular-nums; font-weight:800; min-width:46px; text-align:right; font-size:13px; }
+  .kpis { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:4px 0 12px; }
+  @media (min-width:768px){ .kpis { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .kpi { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 12px; min-width:0; }
+  .kpi b { display:block; font-size:20px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:11.5px; color:#475569; line-height:1.35; display:block; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:#475569; margin:0 0 6px; }
+  .legend i { display:inline-block; width:18px; height:0; border-top:2px solid; vertical-align:middle; margin-right:6px; }
+  #chart { position:relative; }
+  #chart svg { display:block; width:100%; height:auto; touch-action:pan-y; }
+  #tip { position:absolute; pointer-events:none; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 2px 8px rgba(15,23,42,.16); padding:7px 10px; font-size:12px; color:#475569; display:none; white-space:nowrap; }
+  #tip b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  ul.plain { margin:0; padding-left:20px; line-height:1.6; }
+  footer { border-top:1px solid var(--line); margin-top:28px; padding:18px 0 40px; font-size:13px; color:#475569; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">AIFROMZERO &middot; DAY 84</p>
+    <h1>
+      Too many tools &mdash; put a search in front, load only the few the task
+      needs, and then count what the search left behind.
+    </h1>
+    <div class="tabs">
+      <button id="tabLook" class="tab-active" onclick="showTab('look')">Look</button>
+      <button id="tabUnd" onclick="showTab('und')">Understand</button>
+      <button id="tabBuild" onclick="showTab('build')">Build</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="look" class="stack">
+  <div class="card">
+    <h2>Type a request, see which tools get loaded</h2>
+    <p>
+      <b>The tools and the requests here are invented and labelled for this page, and no
+      language model runs on this page.</b> It is a real BM25 search over
+      <span data-v="tools">201</span> made-up tool definitions on
+      <span data-v="servers">16</span> made-up servers. Pick one of the
+      <span data-v="reqs">180</span> labelled requests, or type your own.
+    </p>
+    <div class="ctl">
+      <input type="text" id="q" aria-label="Request" autocomplete="off" oninput="render()" />
+      <select id="pick" aria-label="Labelled requests" onchange="pickRequest()"></select>
+    </div>
+    <div class="ctl">
+      <span class="lbl">INDEX</span>
+      <select id="fField" onchange="render()">
+        <option value="name">tool name only</option>
+        <option value="desc" selected>name + description</option>
+        <option value="schema">full schema</option>
+      </select>
+      <select id="fExtra" onchange="render()" aria-label="Description set">
+        <option value="orig" selected>descriptions as written</option>
+        <option value="patched">46 failing tools rewritten</option>
+        <option value="everyday">+ one everyday sentence, all tools</option>
+      </select>
+    </div>
+    <div class="ctl">
+      <span class="lbl">LOAD TOP k</span>
+      <input type="range" id="sK" min="1" max="30" step="1" value="5" oninput="render()" />
+      <span class="v" id="vK"></span>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="tblwrap"><table class="num" id="tHits"></table></div>
+    <p class="note" id="hitsNote"></p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>What k buys</h2>
+      <p class="note" style="margin:0 0 8px">
+        All <span data-v="needy">165</span> invented requests that need a tool, with the index chosen above.
+      </p>
+      <div class="legend">
+        <span><i style="border-color:var(--s1)"></i>needed tools loaded (recall@k)</span>
+        <span><i style="border-color:var(--s2)"></i>requests with every tool loaded</span>
+      </div>
+      <div id="chart"><svg viewBox="0 0 480 270" role="img" aria-label="Recall and complete requests against k"></svg><div id="tip"></div></div>
+      <div class="tblwrap" style="margin-top:8px"><table class="num tight" id="tCurve"></table></div>
+      <p class="note" id="curveNote"></p>
+    </div>
+    <div class="card">
+      <h2>What changing the list costs</h2>
+      <p class="note" style="margin:0 0 10px">
+        Example prices and session sizes, not a quote from any provider. Set your own. Uses the k chosen above.
+      </p>
+      <div class="ctl"><span class="lbl">CACHE READ</span><input type="range" id="sRead" min="0.05" max="0.95" step="0.05" value="0.1" oninput="renderBill()" /><span class="v" id="vRead"></span></div>
+      <div class="ctl"><span class="lbl">CACHE WRITE</span><input type="range" id="sWrite" min="1" max="2" step="0.05" value="1.25" oninput="renderBill()" /><span class="v" id="vWrite"></span></div>
+      <div class="ctl"><span class="lbl">TOKENS / TURN</span><input type="range" id="sH" min="100" max="5000" step="100" value="600" oninput="renderBill()" /><span class="v" id="vH"></span></div>
+      <div class="ctl"><span class="lbl">SEARCHING TURNS</span><input type="range" id="sG" min="5" max="100" step="5" value="100" oninput="renderBill()" /><span class="v" id="vG"></span></div>
+      <div class="ctl"><span class="lbl">$ PER 1M INPUT</span><input type="number" id="sPrice" min="0.01" max="100" step="0.1" value="3" style="width:90px" oninput="renderBill()" /></div>
+      <div class="tblwrap"><table class="num tight" id="tBill"></table></div>
+      <p class="note" id="billNote"></p>
+    </div>
+  </div>
+</section>
+
+<section id="und" class="stack hidden">
+
+  <div class="card">
+    <p style="margin:0">
+      Everything measured below uses the same invented and labelled tools and
+      requests as the Look tab, with a fixed seed. The figures are real counts over
+      made-up data. No language model is run, and where one would be needed I say so.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 1 &mdash; Every tool is paid for on every request, used or not</h3>
+    <p>
+      A tool reaches a model as text: a name, a sentence or two of description,
+      and a JSON schema that lists its parameters. The model has no memory
+      between calls, so that text is sent again each time, including for the
+      tools nobody will touch. One definition is small. Connect a code host, a
+      tracker, a helpdesk, a calendar and a dozen more servers and the small
+      things add up to <span data-v="chars">71,240</span> characters here, before
+      the user has said a word. At the rule of thumb of four characters to a
+      token that is about <span data-v="tok">17,810</span> tokens, and I label it
+      an estimate everywhere because the real count depends on the tokenizer.
+    </p>
+    <div class="tblwrap"><table class="num" id="tSize"></table></div>
+    <p class="note" id="sizeNote"></p>
+    <p class="note">
+      Size is not the only cost. <a href="https://arxiv.org/abs/2505.10570" rel="noopener">LongFuncEval</a>
+      tested several long-context models and reports a performance drop of 7% to 85% as the number of
+      tools grows. <a href="https://arxiv.org/abs/2505.03275" rel="noopener">RAG-MCP</a> reports 43.13% tool
+      selection accuracy with a retriever in front against 13.62% without one, on its own benchmark
+      tasks. Those are their measurements with real models. I did not repeat them.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 2 &mdash; A small search in front, and only the top k go in</h3>
+    <p>
+      Tool retrieval keeps the definitions out of the prompt and in an index.
+      When a request arrives, the index ranks every tool against it and only the
+      best k definitions are loaded. The ranker here is BM25, the same one from
+      <a href="day57-hybrid-search.html">Day 57</a>: a tool scores for each word it
+      shares with the request, rare words count for more, and long texts are
+      marked down a little. The table shows one request being scored, word by
+      word. Nothing in it understands the request. It counts shared words, which
+      is why it is cheap, and also why the rest of this page exists.
+    </p>
+    <div class="tblwrap"><table class="num" id="tWorked"></table></div>
+    <p class="note" id="workedNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 3 &mdash; Which part of the definition should be searched?</h3>
+    <p>
+      You can index the tool's name, the name plus its description, or the whole
+      schema with every parameter. More text gives a request more words to match,
+      and it also gives unrelated tools more chances to match by accident. The
+      measure is <b>recall@k</b>: of all the tools the requests really need, what
+      share is in the top k. Adding the description to the name is a clear gain.
+      Adding the schema on top is close to a wash: it reaches a few more tools
+      deep in the list and pushes a few good ones down at the top. I use name
+      plus description for the rest of the page.
+    </p>
+    <div class="tblwrap"><table class="num" id="tFields"></table></div>
+    <p class="note" id="fieldsNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 4 &mdash; How large does k have to be? Here, no k is large enough</h3>
+    <p>
+      The usual question is which k gives 90, 95 or 99 per cent recall, and I
+      expected to answer it with three numbers. The answer is that none does.
+      Recall climbs quickly, flattens, and stops at
+      <span data-v="ceil">59.9%</span>, because <span data-v="noword">87</span> of
+      the <span data-v="pairs">217</span> needed tools share no word at all with
+      the request that needs them. A tool with a score of zero is not low on the
+      list, it is not on the list. Among the tools the search can see, the k
+      values are ordinary, and the table gives them separately. So check for a
+      ceiling before you tune k: past that point a larger k only loads more tools
+      that are wrong.
+    </p>
+    <div class="tblwrap"><table class="num" id="tK"></table></div>
+    <p class="note" id="kNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 5 &mdash; One missing tool is enough to stop the job</h3>
+    <p>
+      Recall counts tools, but an agent finishes tasks. "Refund the payment and
+      reply to the ticket" needs both tools, and finding one of them is still a
+      failure for the customer. So the second metric is stricter: the share of
+      requests where <b>every</b> needed tool is loaded. For requests that need
+      two or three tools it sits well below recall, and the smaller k is, the wider
+      the gap. It is also higher than you would
+      get by multiplying the recalls together, because a request that is worded
+      clearly tends to find all of its tools. Report this one, split by how many
+      tools the request needs.
+    </p>
+    <div class="tblwrap"><table class="num" id="tMulti"></table></div>
+    <p class="note" id="multiNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 6 &mdash; Words decide it: the same search scores 100% and 12%</h3>
+    <p>
+      I wrote the single-tool requests in two groups. In one the wording is close
+      to the tool descriptions: "merge pull request 482 with squash". In the other
+      it is how a colleague would say it: "ship what we have in 512, it has been
+      approved twice already". Same tools, same index, same k. The first group is
+      found completely at k = 3, and the second reaches
+      <span data-v="talk5">11.7%</span> at k = 5. The lesson is about test sets as
+      much as about search: if the person who wrote the descriptions also writes
+      the test requests, the test will pass. The mix between the groups was my
+      choice, so read the gap, not the average.
+    </p>
+    <div class="tblwrap"><table class="num" id="tStyle"></table></div>
+    <p class="note" id="styleNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 7 &mdash; Near-duplicates were not the problem I expected</h3>
+    <p>
+      Five servers here can open some kind of work item: <code>create_issue</code>
+      twice, <code>create_ticket</code>, <code>create_task</code> and
+      <code>create_incident</code>. I built them in because I expected twins to push each other out of the top k. To test it I
+      re-ranked every missed request with the needed tool's twins removed, and
+      counted how many misses that repairs. At k = 5 it repairs
+      <span data-v="twin5">0</span> of <span data-v="miss5">105</span>. The other
+      misses are tools with no shared word, or tools outranked by something
+      unrelated. My requests usually name the system or the kind of record, and
+      vaguer ones would be harder. What twins do is hand the model a list with
+      look-alikes on it, and choosing between those is its job, not the search's.
+    </p>
+    <div class="tblwrap"><table class="num" id="tCause"></table></div>
+    <p class="note" id="causeNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 8 &mdash; Better descriptions or a better ranker? Test on requests you did not use</h3>
+    <p>
+      I split the requests into two halves with a fixed seed. I read every miss in
+      the development half and added a sentence to each of the
+      <span data-v="patched">46</span> tools that failed. Recall@5 on that half went
+      from <span data-v="devOrig">55.0%</span> to <span data-v="devPatched">97.2%</span>,
+      which looks like the problem is solved. On the half I had not used it went
+      from <span data-v="heldOrig">48.1%</span> to <span data-v="heldPatched">50.0%</span>:
+      most of the new misses were on tools I had not touched. Then I tried one everyday
+      sentence on all <span data-v="tools">201</span> tools, written from the
+      definitions alone by a language model that never saw the requests. That took the held-out half to
+      <span data-v="heldEveryday">63.9%</span>, while tuning the ranker took it to
+      <span data-v="heldTuned">51.9%</span>.
+    </p>
+    <div class="tblwrap"><table class="num" id="tFix"></table></div>
+    <p class="note" id="fixNote"></p>
+    <p class="note">
+      The rankers here are all lexical. An embedding model attacks exactly this word gap and is not
+      measured on this page. It is not a free pass either: the
+      <a href="https://arxiv.org/abs/2503.01763" rel="noopener">ToolRet</a> benchmark reports that models with
+      strong results on conventional retrieval benchmarks do poorly on tool retrieval.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 9 &mdash; A new tool list every turn throws the prompt cache away</h3>
+    <p>
+      A <a href="day31-prompt-caching.html">prompt cache</a> stores the beginning of a
+      prompt and re-reads it at a discount, for as long as that beginning does not
+      change by a single token. Tool definitions sit at the very front. Swap them
+      for a new top k each turn and everything behind them, system prompt and
+      conversation included, is charged at the full price again. With a cached
+      read at a tenth of the price, carrying all the tools costs less per turn as
+      soon as the system prompt and history pass about
+      <span data-v="limit">1,750</span> tokens. The full list is dearer on the first
+      turn, so over a whole session the swap loses from turn
+      <span data-v="beSwap">11</span> onward.
+    </p>
+    <div class="tblwrap"><table class="num" id="tSwap"></table></div>
+    <p class="note" id="swapNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 10 &mdash; Add new definitions at the end, not at the front</h3>
+    <p>
+      The repair is to never touch the front. The prompt starts with one small
+      search tool, and when the model calls it, the definitions it finds are added
+      to the end of the conversation like any other tool result. The cached part
+      stays identical and keeps its discount. It is not free: each search is a
+      second model call that re-reads the whole context, and loaded definitions
+      stay in the history. If every single turn searches, carrying everything
+      becomes cheaper again at turn <span data-v="beAppend">27</span>. If one turn in
+      four searches, that point moves to turn <span data-v="beAppend25">132</span>.
+    </p>
+    <div class="tblwrap"><table class="num" id="tAppend"></table></div>
+    <p class="note" id="appendNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 11 &mdash; Let the agent search again, and be honest about what that assumes</h3>
+    <p>
+      If the search is a tool, the agent can call it twice. Part of that can be
+      measured without a model. Repeating the same words with a larger k can never
+      pass the ceiling from Step 4. Cutting a long request at "and" and searching
+      each piece helps, and loading the same number of definitions with one bigger
+      search helps about as much. The rest depends on the model noticing that a
+      tool is missing and choosing better words, and I cannot measure that here.
+      So the last table is an <b>assumption with a dial</b>: it takes the measured
+      number of missing tools per request and asks how often a second search would
+      have to succeed.
+    </p>
+    <div class="tblwrap"><table class="num" id="tClause"></table></div>
+    <p class="note" id="clauseNote"></p>
+    <div class="ctl" style="margin-top:16px">
+      <span class="lbl">ASSUMED SUCCESS</span>
+      <input type="range" id="sS" min="0" max="100" step="5" value="50" oninput="renderRetry()" />
+      <span class="v" id="vS"></span>
+    </div>
+    <div class="tblwrap"><table class="num" id="tRetry"></table></div>
+    <p class="note" id="retryNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">What this page does not cover</h3>
+    <ul class="plain">
+      <li>Whether a model picks the right tool once it is loaded, or fills in its arguments correctly. No model runs here.</li>
+      <li>Embedding search. Every ranker on this page matches characters or words.</li>
+      <li>Your traffic. I wrote both the tools and the requests, so the levels belong to this set. The comparisons on the same set are the part worth taking away.</li>
+      <li>Follow-up lookups. A label lists the tools the request names or implies, not every id lookup an agent might do on the way.</li>
+      <li>Cache lifetime. The bill assumes every turn arrives before the cache expires. A long pause charges the full list its write price again.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="build" class="stack hidden">
+  <div class="card">
+    <h3 style="margin-top:0">Step 1 &mdash; Measure what you are sending</h3>
+    <p>Serialise the definitions exactly as the client sends them and count characters. Divide by four for a rough token figure, and call it an estimate.</p>
+    <pre id="codeSize"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 2 &mdash; Turn names and descriptions into words</h3>
+    <p>Split on anything that is not a letter or digit, so <code>create_issue</code> becomes two words. Drop the function words and fold plurals, in the index and in the request alike.</p>
+    <pre id="codeTokens"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 3 &mdash; Build the index with a weight per field</h3>
+    <p>One index covers all the variants. A weight of zero removes a field, so comparing name only with the full schema is a change of three numbers.</p>
+    <pre id="codeIndex"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 4 &mdash; Rank, and never pad the list</h3>
+    <p>Return only tools that scored. If you fill up to k with zero-score tools, recall improves by luck and the ceiling from Step 4 disappears from your chart. The table shows what a score cut-off does to requests that need no tool.</p>
+    <pre id="codeSearch"></pre>
+    <div class="tblwrap" style="margin-top:12px"><table class="num" id="tNone"></table></div>
+    <p class="note" id="noneNote"></p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 5 &mdash; Score it twice</h3>
+    <p>Recall@k for the search, and the share of requests with every tool present for the agent. Both come from the same list of positions.</p>
+    <pre id="codeMetrics"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 6 &mdash; Sort the misses by cause before you fix anything</h3>
+    <p>A miss with no shared word needs new words. A miss caused by a twin needs clearer names. A crowded miss might be fixed by a larger k. Three causes, three different repairs.</p>
+    <pre id="codeCause"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 7 &mdash; Split first, then rewrite</h3>
+    <p>Fix the split before you read a single miss. Read only the development half, write, then score the held-out half once. The control pastes the failing requests in with no judgement at all, and it scores as well as my careful rewrites on the half they came from.</p>
+    <pre id="codeSplit"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 8 &mdash; Write the bill down before choosing a plan</h3>
+    <p>Three plans, one cost per turn. From turn 2 each is a straight line, so the session total is a quadratic and the break-even is a root you can solve for.</p>
+    <pre id="codeBill"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 9 &mdash; The loop: one search tool, append only</h3>
+    <p>The loader remembers what it has already returned and only ever hands back new definitions, so the caller can add them at the end and leave the prefix alone. Log every search with what was used afterwards: that log is your next labelled set.</p>
+    <pre id="codeLoader"></pre>
+    <pre style="margin-top:10px">// the agent loop around it (callModel, runTool and log are yours)
+const loader = makeLoader(index, 5);
+const messages = [{ role: "user", content: request }];
+
+for (let step = 0; step &lt; 20; step++) {
+  const reply = await callModel({ tools: [SEARCH_TOOLS], messages });   // never changes
+  messages.push(reply.message);
+  if (!reply.toolCall) break;
+
+  const { name, args } = reply.toolCall;
+  const result = name === "search_tools"
+    ? loader.find(args.query).map((t) =&gt; t.json).join("\n")     // appended, not swapped in
+    : await runTool(name, args);
+  log({ request, name, args, loaded: [...loader.loaded] });
+  messages.push({ role: "tool", content: result || "No new tools matched. Try other words." });
+}</pre>
+    <p class="note">How a loaded definition becomes callable differs between providers, so check yours. The part that matters for the cache is that it arrives at the end.</p>
+  </div>
+  <div class="card">
+    <h2>Self-check</h2>
+    <p class="note" style="margin:0 0 10px">
+      Running in your browser now, against the same engine as the tables above.
+    </p>
+    <div id="selftest"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="padding-top:0;padding-bottom:0">
+    <p style="margin:0">
+      AIFromZero &middot; Day 84 &middot; Too many tools &mdash; tool retrieval.
+      Invented tools and requests, fixed seed. No language model runs on this page.
+      Related: <a href="day28-function-calling.html">function calling</a>,
+      <a href="day51-model-context-protocol.html">MCP</a>,
+      <a href="day73-context-window-packing.html">context packing</a>,
+      <a href="day82-query-rewriting.html">query rewriting</a>.
+    </p>
+  </div>
+</footer>
+</div>
+
+<script>
+// ===== ENGINE:BEGIN =====
+// ======================================================================
+// TOO MANY TOOLS - tool retrieval, measured.
+//
+// 201 invented tool definitions on 16 invented servers, 180 invented
+// requests labelled with the tools each one needs, and a real BM25
+// index over the definitions. No language model runs here: everything below
+// is counting, ranking and arithmetic, and it stops where a model would have
+// to make a choice.
+// ======================================================================
+const ENGINE = (() => {
+
+  // --------------------------------------------------------- the corpus
+  // INVENTED. Sixteen made-up servers in the shape of the ones people really
+  // connect, invented for this page. One row per tool:
+  //   [name, family, description, parameters]
+  // "family" marks near-duplicates: tools on different servers that do the
+  // same job to a different kind of record. It is used only to explain misses,
+  // never by the ranker.
+  // Parameter shorthand: *required  []array  #integer  ?boolean  =a/b/c enum.
+  const SERVERS = {
+    code: [
+      ["create_issue", "create-item", "Open a new issue in a repository. Use for bugs, feature requests and other work tied to a codebase.", "repo*:Repository in owner/name form;title*:Issue title;body:Issue body in Markdown;labels[]:Label names to apply;assignees[]:Usernames to assign"],
+      ["get_issue", "get-item", "Get a single issue from a repository, including its body, labels and state.", "repo*:Repository in owner/name form;number#*:Issue number"],
+      ["search_issues", "search-items", "Search issues and pull requests across repositories using the query syntax.", "query*:Search query, for example is:open label:bug;sort=created/updated/comments:Sort field;limit#:Maximum results"],
+      ["update_issue", "update-item", "Edit an issue in a repository: title, body, labels, assignees or state.", "repo*:Repository in owner/name form;number#*:Issue number;title:New title;body:New body;state=open/closed:New state;labels[]:Replacement label names"],
+      ["add_issue_comment", "comment", "Add a comment to an issue or pull request.", "repo*:Repository in owner/name form;number#*:Issue or pull request number;body*:Comment text in Markdown"],
+      ["list_pull_requests", "", "List pull requests in a repository, filtered by state, base branch or author.", "repo*:Repository in owner/name form;state=open/closed/all:Pull request state;base:Base branch name;author:Username of the author;limit#:Maximum results"],
+      ["get_pull_request", "", "Get the details of a pull request: title, description, mergeable state, head and base.", "repo*:Repository in owner/name form;number#*:Pull request number"],
+      ["create_pull_request", "", "Open a pull request from a head branch into a base branch.", "repo*:Repository in owner/name form;head*:Branch that contains the changes;base*:Branch to merge into;title*:Pull request title;body:Pull request description;draft?:Create as a draft"],
+      ["merge_pull_request", "", "Merge a pull request using the merge, squash or rebase method.", "repo*:Repository in owner/name form;number#*:Pull request number;method=merge/squash/rebase:Merge method;commit_title:Title for the merge commit"],
+      ["get_pull_request_diff", "", "Return the unified diff of a pull request.", "repo*:Repository in owner/name form;number#*:Pull request number"],
+      ["create_review", "", "Submit a review on a pull request: approve, request changes or comment.", "repo*:Repository in owner/name form;number#*:Pull request number;event*=approve/request_changes/comment:Review verdict;body:Review summary"],
+      ["request_reviewers", "", "Request reviews from users or teams on a pull request.", "repo*:Repository in owner/name form;number#*:Pull request number;reviewers[]*:Usernames or team slugs"],
+      ["create_branch", "", "Create a branch from a commit or another branch.", "repo*:Repository in owner/name form;branch*:New branch name;from_ref:Source branch or commit SHA"],
+      ["list_commits", "", "List commits on a branch, newest first, optionally limited to a path or author.", "repo*:Repository in owner/name form;ref:Branch, tag or SHA;path:Only commits touching this path;author:Only commits by this user;since:ISO 8601 date"],
+      ["get_file_contents", "read-doc", "Read a file or directory listing from a repository at a given ref.", "repo*:Repository in owner/name form;path*:Path inside the repository;ref:Branch, tag or SHA"],
+      ["search_code", "search-docs", "Search source code across repositories by keyword, symbol or path.", "query*:Search query;repo:Limit to one repository;language:Limit to a programming language;limit#:Maximum results"],
+      ["commit_files", "", "Create a commit that adds, updates or deletes one or more files on a branch.", "repo*:Repository in owner/name form;branch*:Target branch;message*:Commit message;files[]*:Paths and contents to write"],
+      ["run_workflow", "", "Trigger a CI workflow run on a ref with optional inputs.", "repo*:Repository in owner/name form;workflow*:Workflow file name;ref*:Branch or tag to run on;inputs:JSON object of workflow inputs"],
+      ["get_workflow_logs", "logs", "Download the logs for a completed or failed CI workflow run.", "repo*:Repository in owner/name form;run_id*:Workflow run id;job:Only this job"],
+      ["create_release", "", "Publish a release from a tag with release notes.", "repo*:Repository in owner/name form;tag*:Tag name;name:Release title;notes:Release notes in Markdown;prerelease?:Mark as a prerelease"]
+    ],
+    tracker: [
+      ["create_issue", "create-item", "Create an issue in a project. Supports stories, bugs, epics and subtasks.", "project*:Project key;type*=story/bug/epic/subtask:Issue type;summary*:One-line summary;description:Full description;priority=low/medium/high/highest:Priority;assignee:Account id of the assignee"],
+      ["get_issue", "get-item", "Retrieve an issue by key with its fields, status and links.", "key*:Issue key such as PAY-123;fields[]:Field names to return"],
+      ["search_issues", "search-items", "Find issues with a structured query over project, status, assignee and other fields.", "query*:Query expression;limit#:Maximum results;order_by:Sort field"],
+      ["update_issue", "update-item", "Change fields on an existing issue such as summary, priority, assignee or due date.", "key*:Issue key such as PAY-123;fields*:JSON object of fields to set"],
+      ["transition_issue", "update-item", "Move an issue to another workflow status.", "key*:Issue key such as PAY-123;status*:Target status name;resolution:Resolution when closing"],
+      ["add_comment", "comment", "Post a comment on an issue.", "key*:Issue key such as PAY-123;body*:Comment text;internal?:Hide from external users"],
+      ["add_attachment", "upload", "Attach a file to an issue.", "key*:Issue key such as PAY-123;file_url*:Location of the file to attach;filename:Name to store it under"],
+      ["link_issues", "", "Create a link between two issues, for example blocks or duplicates.", "from_key*:First issue key;to_key*:Second issue key;link_type*=blocks/duplicates/relates:Kind of link"],
+      ["log_work", "", "Record time spent on an issue as a worklog entry.", "key*:Issue key such as PAY-123;time_spent*:Duration such as 1h 30m;started:ISO 8601 start;comment:Worklog note"],
+      ["list_projects", "list-projects", "List the projects visible to the current user.", "query:Filter by name;limit#:Maximum results"],
+      ["list_sprints", "", "List sprints on a board with their state and dates.", "board_id*:Board id;state=active/future/closed:Sprint state"],
+      ["add_issues_to_sprint", "", "Move issues into a sprint.", "sprint_id*:Sprint id;keys[]*:Issue keys"],
+      ["get_sprint_report", "", "Return committed, completed and carried-over points for a sprint.", "sprint_id*:Sprint id"],
+      ["search_users", "list-users", "Find user accounts by name or email so they can be assigned.", "query*:Name or email fragment;limit#:Maximum results"]
+    ],
+    tasks: [
+      ["create_task", "create-item", "Create a task in a project or in My Tasks.", "name*:Task name;project_id:Project to add it to;notes:Free-form notes;due_on:Due date, YYYY-MM-DD;assignee:User id"],
+      ["get_task", "get-item", "Return the full record for one task.", "task_id*:Task id"],
+      ["search_tasks", "search-items", "Search tasks in a workspace by text, assignee, project or completion.", "text:Text to match;assignee:User id;project_id:Project id;completed?:Completion filter;due_before:YYYY-MM-DD"],
+      ["update_task", "update-item", "Update a task's name, notes, assignee or due date.", "task_id*:Task id;name:New name;notes:New notes;assignee:User id;due_on:New due date, YYYY-MM-DD"],
+      ["complete_task", "update-item", "Mark a task as complete.", "task_id*:Task id;completed?:Set false to reopen"],
+      ["add_task_comment", "comment", "Add a comment to a task's activity feed.", "task_id*:Task id;text*:Comment text"],
+      ["add_subtask", "", "Add a subtask under a parent task.", "parent_id*:Parent task id;name*:Subtask name;assignee:User id"],
+      ["list_projects", "list-projects", "List projects in a workspace.", "workspace_id*:Workspace id;archived?:Include archived projects"],
+      ["create_project", "", "Create a project with a layout and optional template.", "name*:Project name;layout=list/board/timeline:Default view;template_id:Template to copy;team_id:Owning team"],
+      ["list_members", "list-users", "List the members of a workspace or team.", "workspace_id*:Workspace id;team_id:Only this team"],
+      ["set_dependency", "", "Make one task wait on another.", "task_id*:Task that waits;depends_on*:Task that must finish first"]
+    ],
+    helpdesk: [
+      ["create_ticket", "create-item", "Create a support ticket on behalf of a requester.", "requester_email*:Email of the requester;subject*:Ticket subject;description*:First message;priority=low/normal/high/urgent:Priority;group_id:Agent group"],
+      ["get_ticket", "get-item", "Fetch a ticket with its conversation and metadata.", "ticket_id*:Ticket id;include_comments?:Include the conversation"],
+      ["search_tickets", "search-items", "Search tickets by status, requester, tag or text.", "query*:Search query;status=new/open/pending/solved:Ticket status;limit#:Maximum results"],
+      ["update_ticket", "update-item", "Set the status, priority, assignee or group of a ticket.", "ticket_id*:Ticket id;status=open/pending/solved:New status;priority=low/normal/high/urgent:New priority;assignee_id:Agent id;group_id:Agent group"],
+      ["reply_to_ticket", "send-message", "Send a public reply to the requester on a ticket.", "ticket_id*:Ticket id;body*:Reply text;attachments[]:File ids"],
+      ["add_internal_note", "comment", "Add a private note to a ticket that only agents can see.", "ticket_id*:Ticket id;body*:Note text"],
+      ["merge_tickets", "", "Merge a duplicate ticket into another ticket.", "source_id*:Ticket to close;target_id*:Ticket to keep"],
+      ["escalate_ticket", "", "Escalate a ticket to a higher support tier with a reason.", "ticket_id*:Ticket id;tier*=tier2/tier3/engineering:Destination tier;reason*:Why it is being escalated"],
+      ["list_macros", "", "List saved macros available to the agent.", "category:Macro category"],
+      ["apply_macro", "", "Apply a macro to a ticket.", "ticket_id*:Ticket id;macro_id*:Macro id"],
+      ["search_help_articles", "search-docs", "Search published help center articles.", "query*:Search query;locale:Language code;limit#:Maximum results"],
+      ["get_satisfaction_ratings", "", "Return CSAT ratings and comments for solved tickets.", "since*:ISO 8601 date;until:ISO 8601 date;agent_id:Only this agent"],
+      ["list_sla_breaches", "", "List tickets that have breached or are about to breach their SLA policy.", "window_hours#:Look-ahead window;group_id:Agent group"]
+    ],
+    chat: [
+      ["send_message", "send-message", "Post a message to a channel.", "channel*:Channel id or name;text*:Message text;blocks:Rich layout blocks as JSON"],
+      ["send_direct_message", "send-message", "Send a direct message to a user.", "user*:User id;text*:Message text"],
+      ["reply_in_thread", "comment", "Reply to a message in its thread.", "channel*:Channel id;thread_ts*:Timestamp of the parent message;text*:Reply text"],
+      ["search_messages", "search-messages", "Search messages across channels the user can access.", "query*:Search query with optional from: and in: filters;limit#:Maximum results"],
+      ["get_channel_history", "", "Fetch recent messages from a channel.", "channel*:Channel id;oldest:Start timestamp;limit#:Maximum messages"],
+      ["get_thread", "", "Fetch every reply in a thread.", "channel*:Channel id;thread_ts*:Timestamp of the parent message"],
+      ["list_channels", "", "List channels in the workspace.", "types=public/private:Channel type;limit#:Maximum results"],
+      ["create_channel", "", "Create a public or private channel.", "name*:Channel name;is_private?:Make it private"],
+      ["invite_to_channel", "", "Invite users to a channel.", "channel*:Channel id;users[]*:User ids"],
+      ["add_reaction", "", "Add an emoji reaction to a message.", "channel*:Channel id;ts*:Message timestamp;emoji*:Emoji name"],
+      ["schedule_message", "", "Schedule a message to be posted to a channel later.", "channel*:Channel id;text*:Message text;post_at*:Unix time to post at"],
+      ["upload_file", "upload", "Upload a file and share it in a channel.", "channel*:Channel id;file_url*:Location of the file;title:File title"],
+      ["list_users", "list-users", "List workspace members with their profile and presence.", "limit#:Maximum results;include_bots?:Include bot users"]
+    ],
+    mail: [
+      ["send_email", "send-message", "Send an email from the user's mailbox.", "to[]*:Recipient addresses;subject*:Subject line;body*:Message body;cc[]:Copied addresses;attachments[]:File ids"],
+      ["create_draft", "", "Save a draft email without sending it.", "to[]:Recipient addresses;subject:Subject line;body*:Message body"],
+      ["search_emails", "search-messages", "Search the mailbox with sender, subject, date and label filters.", "query*:Search query;after:ISO 8601 date;before:ISO 8601 date;limit#:Maximum results"],
+      ["get_email", "", "Read one email message by id.", "message_id*:Message id;format=text/html:Body format"],
+      ["reply_to_email", "send-message", "Reply to an email in the same conversation.", "message_id*:Message id to reply to;body*:Reply body;reply_all?:Include all recipients"],
+      ["forward_email", "", "Forward an email to other recipients.", "message_id*:Message id;to[]*:Recipient addresses;note:Text to add above the forwarded message"],
+      ["apply_label", "", "Apply or remove labels on a conversation.", "thread_id*:Conversation id;add[]:Labels to add;remove[]:Labels to remove"],
+      ["archive_thread", "", "Archive a conversation so it leaves the inbox.", "thread_id*:Conversation id"],
+      ["delete_email", "", "Move an email to trash.", "message_id*:Message id"],
+      ["create_filter", "", "Create a rule that labels, archives or forwards matching mail.", "criteria*:Match expression;action*=label/archive/forward/delete:What to do;value:Label name or forwarding address"],
+      ["set_vacation_responder", "", "Turn the automatic vacation reply on or off.", "enabled?*:On or off;message:Automatic reply text;start:ISO 8601 date;end:ISO 8601 date"],
+      ["get_attachment", "", "Download an attachment from an email.", "message_id*:Message id;attachment_id*:Attachment id"]
+    ],
+    calendar: [
+      ["create_event", "", "Create a calendar event with attendees, time and location.", "title*:Event title;start*:ISO 8601 start;end*:ISO 8601 end;attendees[]:Attendee emails;location:Place or video link;recurrence:RRULE string"],
+      ["update_event", "", "Change the time, title, attendees or location of an event.", "event_id*:Event id;start:New ISO 8601 start;end:New ISO 8601 end;title:New title;attendees[]:Replacement attendee emails"],
+      ["delete_event", "", "Cancel an event and notify the attendees.", "event_id*:Event id;notify?:Send cancellation notices"],
+      ["list_events", "", "List events in a date range.", "from*:ISO 8601 start;to*:ISO 8601 end;calendar_id:Calendar to read"],
+      ["get_event", "", "Return one event with attendees and their responses.", "event_id*:Event id"],
+      ["find_free_slots", "", "Find times when all given attendees are available.", "attendees[]*:Attendee emails;duration_minutes#*:Meeting length;from*:ISO 8601 start;to*:ISO 8601 end"],
+      ["respond_to_event", "", "Accept, decline or tentatively accept an invitation.", "event_id*:Event id;response*=accept/decline/tentative:Response;comment:Note to the organiser"],
+      ["list_calendars", "", "List the calendars the user can read.", "show_hidden?:Include hidden calendars"],
+      ["book_room", "", "Reserve a meeting room for an event.", "event_id*:Event id;capacity#:Minimum seats;building:Building name"],
+      ["set_working_hours", "", "Set the user's working hours and time zone.", "start*:Start of day, HH:MM;end*:End of day, HH:MM;timezone:IANA time zone;days[]:Working days"]
+    ],
+    files: [
+      ["search_files", "search-docs", "Search files and folders by name or content.", "query*:Search query;mime_type:Only this type;owner:Owner email;limit#:Maximum results"],
+      ["read_file", "read-doc", "Return the text content of a file.", "file_id*:File id;format=text/markdown/csv:Export format"],
+      ["create_document", "create-doc", "Create a new document, spreadsheet or presentation.", "title*:Document title;kind*=document/spreadsheet/presentation:File kind;content:Initial content;folder_id:Parent folder"],
+      ["update_document", "", "Replace or append text in a document.", "file_id*:File id;content*:Text to write;mode=replace/append:Write mode"],
+      ["upload_file", "upload", "Upload a file to a folder.", "folder_id*:Destination folder;file_url*:Location of the file;name:File name"],
+      ["share_file", "share", "Grant a person or group access to a file.", "file_id*:File id;email*:Person or group email;role*=viewer/commenter/editor:Access level"],
+      ["list_permissions", "", "List who has access to a file.", "file_id*:File id"],
+      ["revoke_access", "", "Remove a person's permission on a file.", "file_id*:File id;email*:Person or group email"],
+      ["move_file", "", "Move a file to a different folder.", "file_id*:File id;folder_id*:Destination folder"],
+      ["create_folder", "", "Create a folder.", "name*:Folder name;parent_id:Parent folder"],
+      ["read_sheet_range", "", "Read a range of cells from a spreadsheet.", "file_id*:Spreadsheet id;range*:A1 notation range;sheet:Sheet name"],
+      ["append_sheet_rows", "", "Append rows to the end of a sheet.", "file_id*:Spreadsheet id;sheet*:Sheet name;rows[]*:Rows of cell values"],
+      ["export_pdf", "", "Export a document as a PDF.", "file_id*:File id;page_size=a4/letter:Page size"]
+    ],
+    wiki: [
+      ["search_pages", "search-docs", "Search pages and databases by title or content.", "query*:Search query;space:Limit to one space;limit#:Maximum results"],
+      ["get_page", "read-doc", "Retrieve a page as Markdown.", "page_id*:Page id;include_children?:Include child pages"],
+      ["create_page", "create-doc", "Create a page under a parent page or database.", "parent_id*:Parent page or database id;title*:Page title;content:Page content in Markdown"],
+      ["update_page", "", "Replace the content or properties of a page.", "page_id*:Page id;content:New content in Markdown;properties:JSON object of properties"],
+      ["append_blocks", "", "Append content blocks to the end of a page.", "page_id*:Page id;content*:Markdown to append"],
+      ["add_page_comment", "comment", "Leave a comment on a page.", "page_id*:Page id;body*:Comment text"],
+      ["query_database", "", "Query a wiki database with filters and sorts.", "database_id*:Database id;filter:JSON filter;sort:JSON sort;limit#:Maximum rows"],
+      ["add_database_row", "", "Insert a row in a wiki database.", "database_id*:Database id;properties*:JSON object of column values"],
+      ["get_page_history", "", "List past versions of a page with author and date.", "page_id*:Page id;limit#:Maximum versions"],
+      ["restore_page_version", "", "Restore a page to an earlier version.", "page_id*:Page id;version#*:Version number"],
+      ["share_page", "share", "Give a user or group permission to a page.", "page_id*:Page id;principal*:User or group id;role*=read/comment/edit:Permission level"]
+    ],
+    warehouse: [
+      ["run_query", "run-query", "Execute a read-only SQL statement and return the rows.", "sql*:SQL statement;database:Database name;row_limit#:Maximum rows;timeout_s#:Timeout in seconds"],
+      ["list_tables", "", "List tables and views in a schema.", "database*:Database name;schema:Schema name"],
+      ["describe_table", "", "Return the columns, types and comments of a table.", "table*:Fully qualified table name"],
+      ["explain_query", "", "Show the execution plan for a SQL statement without running it.", "sql*:SQL statement;analyze?:Collect run-time statistics"],
+      ["list_slow_queries", "", "List the slowest statements in a time window.", "since*:ISO 8601 start;min_duration_ms#:Minimum duration;limit#:Maximum results"],
+      ["create_index", "", "Create an index on one or more columns.", "table*:Fully qualified table name;columns[]*:Column names;unique?:Enforce uniqueness;concurrently?:Build without locking writes"],
+      ["export_query_results", "", "Run a SQL statement and write the result to a CSV or Parquet file.", "sql*:SQL statement;format*=csv/parquet:File format;destination*:Object storage path"],
+      ["get_table_stats", "", "Return row count, size on disk and last vacuum for a table.", "table*:Fully qualified table name"],
+      ["list_running_queries", "", "Show statements that are currently executing with their locks.", "min_age_s#:Minimum age in seconds"],
+      ["cancel_query", "", "Terminate a running statement by process id.", "pid#*:Process id;force?:Terminate the connection as well"],
+      ["restore_snapshot", "", "Restore a database from a point-in-time snapshot into a new instance.", "database*:Database name;timestamp*:ISO 8601 point in time;target*:Name of the new instance"]
+    ],
+    monitor: [
+      ["query_metrics", "run-query", "Query time-series metrics over a time range.", "query*:Metric query expression;from*:ISO 8601 start;to*:ISO 8601 end;step_s#:Resolution in seconds"],
+      ["search_logs", "logs", "Search application logs with a filter expression.", "query*:Filter expression;service:Service name;from*:ISO 8601 start;to*:ISO 8601 end;limit#:Maximum lines"],
+      ["list_alerts", "", "List alerts that are firing or recently resolved.", "state=firing/resolved/muted:Alert state;service:Service name"],
+      ["acknowledge_alert", "", "Acknowledge an alert so it stops paging.", "alert_id*:Alert id;note:Acknowledgement note"],
+      ["mute_alert", "", "Silence an alert rule for a period.", "rule_id*:Alert rule id;duration_minutes#*:How long to silence it;reason:Why"],
+      ["create_alert_rule", "", "Create an alert rule on a metric with a threshold.", "name*:Rule name;query*:Metric query expression;threshold*:Trigger value;channel:Notification target"],
+      ["create_incident", "create-item", "Declare an incident with a severity and a commander.", "title*:Incident title;severity*=sev1/sev2/sev3:Severity;service:Affected service;commander:User id"],
+      ["update_incident", "update-item", "Update the status, severity or summary of an incident.", "incident_id*:Incident id;status=investigating/identified/monitoring/resolved:New status;severity=sev1/sev2/sev3:New severity;summary:Current summary"],
+      ["get_error_group", "", "Return a grouped exception with its stack trace, count and affected releases.", "group_id*:Error group id;environment:Environment name"],
+      ["list_error_groups", "", "List grouped exceptions sorted by frequency or recency.", "service*:Service name;sort=count/last_seen:Sort order;limit#:Maximum results"],
+      ["get_trace", "", "Return a distributed trace with its spans.", "trace_id*:Trace id"],
+      ["who_is_on_call", "", "Return the current on-call engineer for a schedule.", "schedule*:Schedule name;at:ISO 8601 time, defaults to now"],
+      ["override_on_call", "", "Replace the on-call engineer on a schedule for a period.", "schedule*:Schedule name;user*:User id;from*:ISO 8601 start;to*:ISO 8601 end"],
+      ["list_dashboards", "dashboards", "List monitoring dashboards.", "query:Filter by title"],
+      ["create_uptime_check", "", "Create an HTTP uptime check for a URL.", "url*:URL to probe;interval_s#:Probe interval;regions[]:Probe locations"]
+    ],
+    cluster: [
+      ["list_pods", "", "List pods in a namespace with status and restarts.", "namespace*:Namespace;selector:Label selector"],
+      ["get_pod_logs", "logs", "Fetch container logs from a pod.", "namespace*:Namespace;pod*:Pod name;container:Container name;tail#:Number of lines;previous?:Logs from the crashed container"],
+      ["describe_pod", "", "Show the events and conditions of a pod.", "namespace*:Namespace;pod*:Pod name"],
+      ["scale_deployment", "", "Set the replica count of a deployment.", "namespace*:Namespace;deployment*:Deployment name;replicas#*:Desired replicas"],
+      ["restart_deployment", "", "Perform a rolling restart of a deployment.", "namespace*:Namespace;deployment*:Deployment name"],
+      ["rollback_deployment", "", "Roll a deployment back to a previous revision.", "namespace*:Namespace;deployment*:Deployment name;revision#:Revision number, defaults to the previous one"],
+      ["set_image", "", "Update the container image of a deployment.", "namespace*:Namespace;deployment*:Deployment name;image*:Image reference with tag"],
+      ["get_rollout_status", "", "Report the progress of a deployment rollout.", "namespace*:Namespace;deployment*:Deployment name"],
+      ["list_nodes", "", "List nodes with capacity, conditions and version.", "selector:Label selector"],
+      ["drain_node", "", "Evict pods from a node and mark it unschedulable.", "node*:Node name;grace_period_s#:Grace period in seconds"],
+      ["update_config_map", "", "Set keys in a config map.", "namespace*:Namespace;name*:Config map name;data*:JSON object of keys"],
+      ["rotate_secret", "", "Generate a new value for a secret and restart its consumers.", "namespace*:Namespace;name*:Secret name;key:Only this key"],
+      ["create_cron_job", "", "Create a scheduled job from an image and a cron expression.", "namespace*:Namespace;name*:Job name;schedule*:Cron expression;image*:Image reference;command:Command to run"],
+      ["get_resource_usage", "", "Return CPU and memory usage by pod or node.", "namespace:Namespace;group_by=pod/node:Grouping"]
+    ],
+    billing: [
+      ["create_customer", "create-contact", "Create a customer record for billing.", "email*:Customer email;name:Customer name;tax_id:Tax id;currency:ISO currency code"],
+      ["search_customers", "find-contact", "Search customers by email, name or metadata.", "query*:Search query;limit#:Maximum results"],
+      ["create_invoice", "", "Create a draft invoice for a customer.", "customer_id*:Customer id;items[]*:Line items;due_days#:Days until due;memo:Memo shown on the invoice"],
+      ["send_invoice", "", "Finalise an invoice and send it to the customer.", "invoice_id*:Invoice id"],
+      ["void_invoice", "", "Void an open invoice.", "invoice_id*:Invoice id;reason:Internal reason"],
+      ["list_invoices", "", "List invoices filtered by customer and status.", "customer_id:Customer id;status=draft/open/paid/overdue/void:Invoice status;limit#:Maximum results"],
+      ["create_refund", "", "Refund a payment in full or in part.", "payment_id*:Payment id;amount#:Amount in the smallest currency unit;reason=duplicate/fraudulent/requested:Reason"],
+      ["get_payment", "", "Retrieve a payment with its status and failure code.", "payment_id*:Payment id"],
+      ["create_subscription", "", "Start a subscription for a customer on a price.", "customer_id*:Customer id;price_id*:Price id;quantity#:Seats;trial_days#:Trial length"],
+      ["update_subscription", "", "Change the price or quantity of a subscription, with proration.", "subscription_id*:Subscription id;price_id:New price id;quantity#:New seat count;prorate?:Prorate the change"],
+      ["cancel_subscription", "", "Cancel a subscription now or at period end.", "subscription_id*:Subscription id;at_period_end?:Keep access until the period ends"],
+      ["create_coupon", "", "Create a coupon with a percentage or fixed amount off.", "code*:Coupon code;percent_off#:Percentage;amount_off#:Fixed amount;expires:ISO 8601 date;max_redemptions#:Usage cap"],
+      ["create_payment_link", "", "Create a hosted payment link for a product.", "price_id*:Price id;quantity#:Default quantity;expires:ISO 8601 date"],
+      ["get_balance", "", "Return the available and pending account balance.", "currency:ISO currency code"],
+      ["list_disputes", "", "List chargebacks with their status and evidence deadline.", "status=needs_response/under_review/won/lost:Dispute status;limit#:Maximum results"]
+    ],
+    crm: [
+      ["create_contact", "create-contact", "Create a contact record.", "email*:Contact email;first_name:First name;last_name:Last name;company_id:Company id;phone:Phone number"],
+      ["search_contacts", "find-contact", "Search contacts by name, email, company or owner.", "query*:Search query;owner:Owner user id;limit#:Maximum results"],
+      ["update_contact", "", "Update properties on a contact.", "contact_id*:Contact id;properties*:JSON object of properties"],
+      ["merge_contacts", "", "Merge two contact records into one.", "primary_id*:Contact to keep;secondary_id*:Contact to merge in"],
+      ["create_company", "", "Create a company record.", "name*:Company name;domain:Website domain;industry:Industry;size#:Number of employees"],
+      ["create_deal", "", "Create a deal in a pipeline stage with an amount.", "name*:Deal name;pipeline*:Pipeline id;stage*:Stage id;amount#:Expected value;close_date:YYYY-MM-DD;company_id:Company id"],
+      ["update_deal_stage", "", "Move a deal to another pipeline stage.", "deal_id*:Deal id;stage*:Stage id;reason:Reason for loss when closing as lost"],
+      ["list_deals", "", "List deals filtered by stage, owner or close date.", "stage:Stage id;owner:Owner user id;close_before:YYYY-MM-DD;limit#:Maximum results"],
+      ["log_activity", "", "Log a call, meeting or note against a contact or deal.", "record_id*:Contact or deal id;kind*=call/meeting/note:Activity kind;body*:What happened;occurred_at:ISO 8601 time"],
+      ["get_contact_timeline", "", "Return the activity history of a contact.", "contact_id*:Contact id;limit#:Maximum entries"],
+      ["enroll_in_sequence", "", "Enroll a contact in an automated email sequence.", "contact_id*:Contact id;sequence_id*:Sequence id;sender:Sending user id"],
+      ["create_quote", "", "Generate a quote document from a deal's line items.", "deal_id*:Deal id;valid_until:YYYY-MM-DD;discount_percent#:Discount"],
+      ["assign_owner", "", "Assign a contact, company or deal to an owner.", "record_id*:Record id;owner*:User id"]
+    ],
+    analytics: [
+      ["run_report", "run-query", "Run a product analytics report over events and properties.", "event*:Event name;metric=total/unique/average:Aggregation;from*:YYYY-MM-DD;to*:YYYY-MM-DD;breakdown:Property to group by"],
+      ["get_funnel", "", "Compute conversion through an ordered list of events.", "steps[]*:Event names in order;from*:YYYY-MM-DD;to*:YYYY-MM-DD;window_days#:Conversion window"],
+      ["get_retention", "", "Compute a cohort retention table.", "cohort_event*:Event that defines the cohort;return_event*:Event that counts as returning;period=day/week/month:Period"],
+      ["list_events", "", "List tracked event names and their volume.", "query:Filter by name;limit#:Maximum results"],
+      ["create_cohort", "", "Save a cohort of users that match a filter.", "name*:Cohort name;filter*:JSON filter"],
+      ["get_experiment_results", "", "Return variant metrics and significance for an A/B experiment.", "experiment_id*:Experiment id;metric:Only this metric"],
+      ["set_feature_flag", "", "Turn a feature flag on or off, or set its rollout percentage.", "flag*:Flag key;enabled?:On or off;rollout_percent#:Share of users;environment=staging/production:Environment"],
+      ["list_dashboards", "dashboards", "List saved analytics dashboards.", "query:Filter by title"],
+      ["get_user_activity", "", "Return the event stream for one user.", "user_id*:User id;from:YYYY-MM-DD;limit#:Maximum events"]
+    ],
+    browser: [
+      ["web_search", "", "Search the public web and return result titles, links and snippets.", "query*:Search query;limit#:Maximum results;freshness=day/week/month/year:Only recent results"],
+      ["fetch_url", "", "Fetch a web page and return its text.", "url*:Address to fetch;format=text/markdown/html:Output format"],
+      ["take_screenshot", "", "Capture a screenshot of a page.", "url*:Address to open;full_page?:Capture the whole page;width#:Viewport width"],
+      ["click_element", "", "Click an element on the current page.", "selector*:CSS selector"],
+      ["fill_form", "", "Fill the fields of a form on the current page.", "fields*:JSON object of selector to value;submit?:Submit afterwards"],
+      ["navigate", "", "Open a URL in the current tab.", "url*:Address to open"],
+      ["download_file", "", "Download a file from a link on the page.", "url*:Address of the file;filename:Name to save as"]
+    ]
+  };
+
+  // -------------------------------------------------------- the requests
+  // INVENTED and labelled for this page: a request, and every tool needed to finish
+  // it. An empty label means no tool at all is needed. Some are phrased close
+  // to a description, some deliberately are not, because people do not read
+  // tool descriptions before they type.
+  const REQUESTS = {
+    // one tool, worded much like the description
+    close: [
+      ["Open an issue in the web repository saying the signup page crashes on Safari", "code.create_issue"],
+      ["List the open pull requests in the payments repository", "code.list_pull_requests"],
+      ["Merge pull request 482 with squash", "code.merge_pull_request"],
+      ["Show me the diff of pull request 219", "code.get_pull_request_diff"],
+      ["Create a branch called hotfix-login from main", "code.create_branch"],
+      ["Search the source code for every use of parseInvoice", "code.search_code"],
+      ["Trigger the nightly workflow on the release branch", "code.run_workflow"],
+      ["Create a bug in the PAY project: totals are wrong when tax is zero", "tracker.create_issue"],
+      ["What is the status of issue PAY-311?", "tracker.get_issue"],
+      ["Link PAY-88 to PAY-90 as a duplicate", "tracker.link_issues"],
+      ["Log 2 hours of work on OPS-14", "tracker.log_work"],
+      ["Give me the sprint report for the last sprint", "tracker.get_sprint_report"],
+      ["Add a task to the onboarding project: order a laptop for Priya", "tasks.create_task"],
+      ["Mark the task about the venue deposit as complete", "tasks.complete_task"],
+      ["Create a support ticket for ana@northwind.example about a missing parcel", "helpdesk.create_ticket"],
+      ["Escalate ticket 7741 to engineering", "helpdesk.escalate_ticket"],
+      ["Which tickets are about to breach their SLA?", "helpdesk.list_sla_breaches"],
+      ["Add an internal note to ticket 5520 that the refund was approved", "helpdesk.add_internal_note"],
+      ["Post a message in the release channel that the freeze starts at five", "chat.send_message"],
+      ["Create a private channel for the pricing project", "chat.create_channel"],
+      ["Schedule a message to the team channel for Monday at 9", "chat.schedule_message"],
+      ["Send an email to legal@acme.example with the signed contract", "mail.send_email"],
+      ["Forward the email from the landlord to my accountant", "mail.forward_email"],
+      ["Search my mailbox for emails from the tax office", "mail.search_emails"],
+      ["Create a calendar event for the design review on Thursday at 2", "calendar.create_event"],
+      ["Find free slots for me and Tomas next week, 45 minutes", "calendar.find_free_slots"],
+      ["Decline the invitation to the vendor demo", "calendar.respond_to_event"],
+      ["Share the budget file with dana@acme.example as a viewer", "files.share_file"],
+      ["Create a folder called Audit 2026", "files.create_folder"],
+      ["Export the proposal document as a PDF", "files.export_pdf"],
+      ["Append these three rows to the expenses spreadsheet", "files.append_sheet_rows"],
+      ["Search the wiki pages for the parental leave policy", "wiki.search_pages"],
+      ["Restore the onboarding page to the version from last Tuesday", "wiki.restore_page_version"],
+      ["Run this SQL query against the warehouse: select count(*) from orders", "warehouse.run_query"],
+      ["Describe the columns of the shipments table", "warehouse.describe_table"],
+      ["List the alerts that are firing right now", "monitor.list_alerts"],
+      ["Acknowledge the disk space alert", "monitor.acknowledge_alert"],
+      ["Who is on call for the platform schedule tonight?", "monitor.who_is_on_call"],
+      ["Declare a sev2 incident for the checkout service", "monitor.create_incident"],
+      ["Scale the api deployment to 12 replicas", "cluster.scale_deployment"],
+      ["Get the logs from the worker pod that crashed", "cluster.get_pod_logs"],
+      ["Refund payment pay_8812 in full", "billing.create_refund"],
+      ["Create a coupon SPRING20 for 20 percent off", "billing.create_coupon"],
+      ["Cancel the subscription for Globex at the end of the period", "billing.cancel_subscription"],
+      ["Create a contact for Lena Ortiz, lena@globex.example", "crm.create_contact"],
+      ["Move the Initech deal to the negotiation stage", "crm.update_deal_stage"],
+      ["Turn on the new-search feature flag for 10 percent of users", "analytics.set_feature_flag"],
+      ["Take a screenshot of our pricing page", "browser.take_screenshot"]
+    ],
+    // one tool, worded the way people talk
+    talk: [
+      ["Ship what we have in 512, it has been approved twice already", "code.merge_pull_request"],
+      ["Why did the build break on main this morning?", "code.get_workflow_logs"],
+      ["Ask Priya and the platform folks to look over my changes in 530", "code.request_reviewers"],
+      ["Looks good to me, sign off on 530", "code.create_review"],
+      ["Who touched the auth middleware last?", "code.list_commits"],
+      ["Where in the codebase do we retry webhooks?", "code.search_code"],
+      ["Cut version 3.2.0 and tell people what changed", "code.create_release"],
+      ["PAY-311 is finished, close it out", "tracker.transition_issue"],
+      ["Bump OPS-77 to the top of the pile, it is urgent now", "tracker.update_issue"],
+      ["I spent all morning on PAY-140, put that on the books", "tracker.log_work"],
+      ["Pull PAY-201 and PAY-202 into the current iteration", "tracker.add_issues_to_sprint"],
+      ["How much did we actually get done last iteration?", "tracker.get_sprint_report"],
+      ["Remind me to renew the domain before the 14th", "tasks.create_task"],
+      ["What is still on my plate this week?", "tasks.search_tasks"],
+      ["Push the venue deposit out to next Friday", "tasks.update_task"],
+      ["The caterer cannot start until the headcount is final, reflect that", "tasks.set_dependency"],
+      ["Tell the customer on 7741 that the replacement ships tomorrow", "helpdesk.reply_to_ticket"],
+      ["5520 and 5523 are the same complaint, fold them together", "helpdesk.merge_tickets"],
+      ["How happy were people with support last month?", "helpdesk.get_satisfaction_ratings"],
+      ["Use the canned answer for lost passwords on 8102", "helpdesk.apply_macro"],
+      ["Let #general know lunch is here", "chat.send_message"],
+      ["Ping Marco privately and ask if he is joining", "chat.send_direct_message"],
+      ["What did people decide in #pricing while I was out?", "chat.get_channel_history"],
+      ["Give the launch announcement a thumbs up", "chat.add_reaction"],
+      ["Get Dana and Lee into the war room channel", "chat.invite_to_channel"],
+      ["Find that note from the bank about the wire", "mail.search_emails"],
+      ["Write back to the recruiter and say Tuesday works", "mail.reply_to_email"],
+      ["I am off from the 20th to the 4th, let anyone who writes to me know", "mail.set_vacation_responder"],
+      ["Get all those newsletters out of my inbox automatically", "mail.create_filter"],
+      ["Put something together for the board but do not send it yet", "mail.create_draft"],
+      ["Get half an hour with Tomas on the books for Wednesday morning", "calendar.create_event"],
+      ["Push my 3 o'clock back by an hour", "calendar.update_event"],
+      ["Call off the Friday sync", "calendar.delete_event"],
+      ["What does my day look like tomorrow?", "calendar.list_events"],
+      ["When could the four of us get together next week?", "calendar.find_free_slots"],
+      ["We need somewhere to sit for ten people on Thursday", "calendar.book_room"],
+      ["Let the contractor edit the brand guidelines doc", "files.share_file"],
+      ["Who can see the salary spreadsheet?", "files.list_permissions"],
+      ["The agency should no longer be able to open the roadmap", "files.revoke_access"],
+      ["Where did we save the 2024 insurance paperwork?", "files.search_files"],
+      ["What does the runbook say about failover?", "wiki.search_pages"],
+      ["Start a page for the postmortem under Engineering", "wiki.create_page"],
+      ["Somebody wrecked the handbook page, put it back how it was", "wiki.restore_page_version"],
+      ["How many orders came in from Spain yesterday?", "warehouse.run_query"],
+      ["Which statements are dragging the database down?", "warehouse.list_slow_queries"],
+      ["Something is locking the orders table, what is it?", "warehouse.list_running_queries"],
+      ["Kill whatever process 4411 is doing in the database", "warehouse.cancel_query"],
+      ["Lookups by customer email are slow, speed that column up", "warehouse.create_index"],
+      ["Bring the database back to how it was at noon in a copy", "warehouse.restore_snapshot"],
+      ["Is latency on checkout worse than yesterday?", "monitor.query_metrics"],
+      ["Stop the disk warning from nagging us until tomorrow", "monitor.mute_alert"],
+      ["Page me if the error rate goes over two percent", "monitor.create_alert_rule"],
+      ["Which crashes are hitting the mobile app the most?", "monitor.list_error_groups"],
+      ["Cover for Sam on the pager this weekend, put me in", "monitor.override_on_call"],
+      ["The outage is over, make it official", "monitor.update_incident"],
+      ["The last deploy broke search, undo it", "cluster.rollback_deployment"],
+      ["Bounce the api service, it is leaking memory", "cluster.restart_deployment"],
+      ["Is the new version fully out yet?", "cluster.get_rollout_status"],
+      ["What is eating all the memory in staging?", "cluster.get_resource_usage"],
+      ["The database password leaked, change it everywhere", "cluster.rotate_secret"],
+      ["Give Globex their money back for the double charge", "billing.create_refund"],
+      ["Bill Initech for 40 hours of consulting", "billing.create_invoice"],
+      ["Who still owes us money?", "billing.list_invoices"],
+      ["Add five more seats to the Globex plan", "billing.update_subscription"],
+      ["Why was the card for Initech turned down?", "billing.get_payment"],
+      ["Which customers are fighting a charge with their bank?", "billing.list_disputes"],
+      ["What do we know about the buyer at Umbrella?", "crm.search_contacts"],
+      ["Hand the Umbrella account over to Farid", "crm.assign_owner"],
+      ["I just had a good phone call with Lena, jot that down on her record", "crm.log_activity"],
+      ["Send Hooli a price for 200 licences with ten percent off", "crm.create_quote"],
+      ["What is likely to close this quarter?", "crm.list_deals"],
+      ["Where do people drop off between the cart and paying?", "analytics.get_funnel"],
+      ["Do people who sign up in March stick around?", "analytics.get_retention"],
+      ["Did the green button beat the blue one?", "analytics.get_experiment_results"],
+      ["Hide the beta editor from everyone for now", "analytics.set_feature_flag"],
+      ["Look up what the new EU battery rules say", "browser.web_search"],
+      ["Summarise https://example.org/post for me", "browser.fetch_url"]
+    ],
+    // two tools
+    two: [
+      ["Create a bug in the PAY project for the rounding error and post it in the payments channel", "tracker.create_issue chat.send_message"],
+      ["Refund payment pay_9001 and reply to the ticket to say it is done", "billing.create_refund helpdesk.reply_to_ticket"],
+      ["Find a free slot with Dana next week and create the calendar event", "calendar.find_free_slots calendar.create_event"],
+      ["Roll back the checkout deployment and declare an incident", "cluster.rollback_deployment monitor.create_incident"],
+      ["Search the logs for timeouts in the api service and open an issue in the repository with what you find", "monitor.search_logs code.create_issue"],
+      ["Run the monthly revenue SQL and append the result to the finance spreadsheet", "warehouse.run_query files.append_sheet_rows"],
+      ["Create a contact for Omar at Hooli and enroll him in the welcome sequence", "crm.create_contact crm.enroll_in_sequence"],
+      ["Read the incident page in the wiki and send a summary by email to the board", "wiki.get_page mail.send_email"],
+      ["Merge pull request 77 and move PAY-140 to done", "code.merge_pull_request tracker.transition_issue"],
+      ["Download the attachment from the supplier's email and upload it to the contracts folder", "mail.get_attachment files.upload_file"],
+      ["Create an invoice for Globex for the March work and send it", "billing.create_invoice billing.send_invoice"],
+      ["Get the thread about the outage and turn it into a wiki page", "chat.get_thread wiki.create_page"],
+      ["Find out who is on call and send them a direct message about the failing backups", "monitor.who_is_on_call chat.send_direct_message"],
+      ["Check whether ticket 6610 is already in the tracker, and if not file it there", "tracker.search_issues tracker.create_issue"],
+      ["Cancel the Thursday review and let everyone in the design channel know why", "calendar.delete_event chat.send_message"],
+      ["Give Farid access to the forecast sheet and email him the link", "files.share_file mail.send_email"],
+      ["See which pods keep restarting and grab the output of the worst one", "cluster.list_pods cluster.get_pod_logs"],
+      ["Sign Hooli up for the annual plan with a two week trial, they are not in billing yet", "billing.create_customer billing.create_subscription"],
+      ["Umbrella went with someone else, mark it lost and note the reason from the call", "crm.update_deal_stage crm.log_activity"],
+      ["Snooze the noisy cache alarm and make a ticket for the platform team to fix the threshold", "monitor.mute_alert tracker.create_issue"],
+      ["Pull the signup numbers for April and drop them in the growth doc", "analytics.run_report files.update_document"],
+      ["Start a branch for the date fix and put the patch on it", "code.create_branch code.commit_files"],
+      ["Set up a room for the interns, a channel I mean, and add all five of them", "chat.create_channel chat.invite_to_channel"],
+      ["Work out why orders by region takes a minute and fix it", "warehouse.explain_query warehouse.create_index"],
+      ["Get the new image onto staging and make sure it lands", "cluster.set_image cluster.get_rollout_status"],
+      ["Read what the customer wrote on 7302 and give them a proper answer", "helpdesk.get_ticket helpdesk.reply_to_ticket"],
+      ["We have Lena in there twice, find both and clean it up", "crm.search_contacts crm.merge_contacts"],
+      ["Fill in the vendor signup form on their site and show me what it looks like before it goes", "browser.fill_form browser.take_screenshot"]
+    ],
+    // three tools
+    three: [
+      ["Find the slow query, create an index for it and log the time on OPS-14", "warehouse.list_slow_queries warehouse.create_index tracker.log_work"],
+      ["Acknowledge the payment alert, declare a sev1 incident and post in the incidents channel", "monitor.acknowledge_alert monitor.create_incident chat.send_message"],
+      ["Create a company for Stark Labs, add a contact for Mia there and create a deal for 40k", "crm.create_company crm.create_contact crm.create_deal"],
+      ["Create a branch, commit the config fix and open a pull request", "code.create_branch code.commit_files code.create_pull_request"],
+      ["Search the ticket history for login failures, create a bug in the tracker and link it to PAY-12", "helpdesk.search_tickets tracker.create_issue tracker.link_issues"],
+      ["Run the churn query, create a presentation with the numbers and share it with the board group", "warehouse.run_query files.create_document files.share_file"],
+      ["Give Initech their money back, end their plan and tell them by email", "billing.create_refund billing.cancel_subscription mail.send_email"],
+      ["Checkout is down: undo the last deploy, tell #incidents and wake up whoever has the pager", "cluster.rollback_deployment chat.send_message monitor.who_is_on_call"],
+      ["Get everyone together on Tuesday to go over the audit, book us a space and send round the notes", "calendar.create_event calendar.book_room mail.send_email"],
+      ["New starter on Monday: list out her first week, set up a folder and say hello in #team", "tasks.create_task files.create_folder chat.send_message"],
+      ["See if the beta raised conversion, switch it on for all and write it up", "analytics.get_experiment_results analytics.set_feature_flag wiki.create_page"],
+      ["Hooli wants to pay by card today: send them something to pay with and move them to won", "billing.create_payment_link mail.send_email crm.update_deal_stage"]
+    ],
+    // no tool needed
+    none: [
+      ["What is the difference between a mutex and a semaphore?", ""],
+      ["Rewrite this sentence so it sounds less angry: you never answer my emails", ""],
+      ["Explain what a pull request is to a new designer", ""],
+      ["Give me five name ideas for a coffee shop", ""],
+      ["Translate good morning, how are you into Portuguese", ""],
+      ["What does HTTP 409 mean?", ""],
+      ["Is it better to rent or buy if I might move in three years?", ""],
+      ["Write a haiku about deadlines", ""],
+      ["What are good questions to ask in a one to one meeting?", ""],
+      ["Convert 72 fahrenheit to celsius", ""],
+      ["Shorten this paragraph to two sentences", ""],
+      ["Which SQL join keeps unmatched rows from both tables?", ""],
+      ["Thanks, that is all for today", ""],
+      ["How should I structure an incident postmortem?", ""],
+      ["What is a fair refund policy for a small online shop?", ""]
+    ]
+  };
+
+  // ---------------------------------------------------- the rewrites
+  // One sentence added to each tool the DEVELOPMENT half missed at k = 5,
+  // written after reading those misses and before scoring the held-out half.
+  // No other description was touched.
+  const REWRITES = {
+    "analytics.get_experiment_results": "Use to see which version won a test, or whether one variant beat another.",
+    "analytics.get_retention": "Use to see whether people who signed up stick around and keep coming back.",
+    "billing.cancel_subscription": "Use to end a customer's plan.",
+    "billing.create_refund": "Use to give a customer their money back, for example after a double charge.",
+    "billing.create_subscription": "Use to sign a customer up for a plan, with or without a trial.",
+    "billing.get_payment": "Use to find out why a card or charge was declined or turned down.",
+    "billing.list_invoices": "Use to see who owes money and which bills are unpaid.",
+    "billing.update_subscription": "Use to add or remove seats, or to move a customer to a different plan.",
+    "browser.fetch_url": "Use when given an https link to read or summarise.",
+    "browser.web_search": "Use to look up facts, news or rules online.",
+    "calendar.create_event": "Use to book a meeting, put it on the calendar and get people together.",
+    "calendar.delete_event": "Use to call off a meeting or sync.",
+    "calendar.list_events": "Use to see what a day looks like, today or tomorrow.",
+    "calendar.update_event": "Use to push a meeting back, move it or reschedule it to another hour.",
+    "chat.add_reaction": "Use for a thumbs up or a similar quick response.",
+    "chat.get_channel_history": "Use to catch up on what people said or decided while someone was out.",
+    "cluster.get_rollout_status": "Use to check that a new image or version has landed and is live.",
+    "cluster.rollback_deployment": "Use to undo a bad deploy that broke something.",
+    "cluster.rotate_secret": "Use when a password, key or token has leaked and must be changed.",
+    "code.create_release": "Use to cut or ship a new version and tell people what changed.",
+    "code.get_workflow_logs": "Use to find out why a build or test run broke.",
+    "code.list_commits": "Use to see who changed or touched a file last, and when.",
+    "code.merge_pull_request": "Use to ship or land an approved change.",
+    "files.search_files": "Use to find where a document or paperwork was saved.",
+    "helpdesk.get_ticket": "Use to read what a customer wrote.",
+    "helpdesk.merge_tickets": "Use when two tickets are the same complaint and should be combined.",
+    "helpdesk.reply_to_ticket": "Use to answer a customer or tell them something.",
+    "mail.create_draft": "Use to write or prepare an email that should not be sent yet.",
+    "mail.create_filter": "Use to keep newsletters and other unwanted mail out of the inbox automatically.",
+    "mail.reply_to_email": "Use to write back to someone and answer their email.",
+    "mail.search_emails": "Use to find a note or message somebody sent.",
+    "mail.send_email": "Use to write to someone or tell them something by email.",
+    "monitor.mute_alert": "Use to stop a warning from nagging people for a while.",
+    "monitor.override_on_call": "Use to cover for someone on the pager or swap a shift, for example over a weekend.",
+    "monitor.update_incident": "Use to make it official that an outage is over, or to report progress.",
+    "tasks.create_task": "Use for reminders and to-dos, such as remind me to do something before a date.",
+    "tasks.search_tasks": "Use to see what is still to do this week or on someone's plate.",
+    "tasks.set_dependency": "Use when something cannot start until something else is final or done.",
+    "tracker.add_issues_to_sprint": "Use to pull work into the current iteration.",
+    "tracker.create_issue": "Use to file a new ticket or bug with a team.",
+    "tracker.get_sprint_report": "Use to see how much got done in the last iteration.",
+    "tracker.search_issues": "Use to check whether a ticket or bug is already filed.",
+    "tracker.transition_issue": "Use to close an issue that is finished, or mark it done.",
+    "warehouse.list_slow_queries": "Use to find what is dragging the database down.",
+    "wiki.create_page": "Use to turn notes or a chat thread into a page.",
+    "wiki.search_pages": "Use to find what a runbook or guide says about something."
+  };
+
+  // ------------------------------------------ one everyday sentence per tool
+  // For all 201 tools, not just the ones that failed. Written from the
+  // definitions alone by a language model, with the requests withheld until every sentence was
+  // finished, so no half of the request set could leak into them.
+  const EVERYDAY = {
+    "code.create_issue": "Use to file a new bug report or feature request against a code repository so the team can track it.",
+    "code.get_issue": "Use when you need to open one repository issue by its number and read its description and labels.",
+    "code.search_issues": "Use to look up bugs, tickets or pull requests across many repositories by keyword when you cannot remember where they live.",
+    "code.update_issue": "Use to edit an existing repository issue, such as rename it, change labels, reassign it or close it.",
+    "code.add_issue_comment": "Use when you want to reply, leave a note or write a comment on an issue or pull request.",
+    "code.list_pull_requests": "Use to see which pull requests are open or merged in a repository, optionally for one author or target branch.",
+    "code.get_pull_request": "Use when you need the details of one pull request, like its description, branches and whether it can be merged cleanly.",
+    "code.create_pull_request": "Use to open a pull request that proposes merging your working branch into another branch, maybe as a draft.",
+    "code.merge_pull_request": "Use when a pull request is approved and you want to merge it, choosing squash, rebase or a normal merge.",
+    "code.get_pull_request_diff": "Use to see exactly which lines changed in a pull request so you can read the code changes yourself.",
+    "code.create_review": "Use when you want to approve a pull request, ask for changes or leave review feedback on someone else's code.",
+    "code.request_reviewers": "Use to ask specific people or teams to look over and review your pull request.",
+    "code.create_branch": "Use when you want to start a new branch off the main line or another branch before making changes.",
+    "code.list_commits": "Use to see the recent history of changes on a branch, optionally for one file path or one author.",
+    "code.get_file_contents": "Use when you need to open and read a file, or list a folder, in a repository at some branch or version.",
+    "code.search_code": "Use to find where a function, symbol, keyword or file name appears in the source code across repositories.",
+    "code.commit_files": "Use to save changes straight to a branch by adding, editing or removing files in a single commit with a message.",
+    "code.run_workflow": "Use when you want to kick off a build, test run or other automated pipeline on a branch by hand.",
+    "code.get_workflow_logs": "Use to download the output of a failed or finished build or test run so you can see why it broke.",
+    "code.create_release": "Use to publish a new software release from a tag, with written release notes, perhaps marked as a pre-release.",
+    "tracker.create_issue": "Use to log a new story, bug, epic or subtask in a project, with priority and the person responsible.",
+    "tracker.get_issue": "Use when you have a ticket key and want to read its fields, current status and related links.",
+    "tracker.search_issues": "Use to find tickets by project, status, assignee or other fields, such as everything open and assigned to me.",
+    "tracker.update_issue": "Use to change a ticket's title, priority, owner or due date after it has been created.",
+    "tracker.transition_issue": "Use when a ticket moves along the workflow, such as starting it, sending it to review, or marking it done.",
+    "tracker.add_comment": "Use to write a note or reply on a ticket, optionally keeping it internal rather than visible to everyone.",
+    "tracker.add_attachment": "Use when you want to attach a file, screenshot or document to a ticket.",
+    "tracker.link_issues": "Use to connect two tickets, for example to say one blocks the other or that one duplicates another.",
+    "tracker.log_work": "Use to record the hours or time you spent on a ticket on your timesheet.",
+    "tracker.list_projects": "Use to see which projects you can access, or to find a project by name before filing tickets.",
+    "tracker.list_sprints": "Use when you want to see the active, upcoming or past sprints on a team board and their dates.",
+    "tracker.add_issues_to_sprint": "Use to pull tickets into a sprint when planning the iteration or adding work to the current one.",
+    "tracker.get_sprint_report": "Use to review how a sprint went, with points committed, finished and carried over to the next one.",
+    "tracker.search_users": "Use when you need to look up a coworker by name or email to assign a ticket to them.",
+    "tasks.create_task": "Use to add a new to-do item, optionally in a project, with notes, a due date and an owner.",
+    "tasks.get_task": "Use when you want to open one to-do item and read all of its details.",
+    "tasks.search_tasks": "Use to find to-dos by words, owner, project, due date or whether they are finished.",
+    "tasks.update_task": "Use to rename a to-do, edit its notes, hand it to someone else or move its due date.",
+    "tasks.complete_task": "Use when a to-do is finished and you want to tick it off, or reopen it by mistake.",
+    "tasks.add_task_comment": "Use to write a quick update or note in the activity feed of a to-do item.",
+    "tasks.add_subtask": "Use when a to-do needs breaking into smaller steps, so you add a child item under it.",
+    "tasks.list_projects": "Use to see the list of projects in your workspace, including archived ones if needed.",
+    "tasks.create_project": "Use to set up a new project for a team, choosing a board or list layout or a template.",
+    "tasks.list_members": "Use when you need to see who belongs to a workspace or team, for example before assigning work.",
+    "tasks.set_dependency": "Use to say one to-do cannot start until another one is finished, so they are chained in order.",
+    "helpdesk.create_ticket": "Use to open a new customer support request on behalf of someone who emailed or phoned in with a problem.",
+    "helpdesk.get_ticket": "Use when you want to read a support ticket along with its full conversation history and details.",
+    "helpdesk.search_tickets": "Use to find support requests by status, customer, tag or keywords, such as all open tickets from one customer.",
+    "helpdesk.update_ticket": "Use to change a support ticket's status, priority, assigned agent or team.",
+    "helpdesk.reply_to_ticket": "Use when you want to answer the customer directly on their support ticket with a visible response.",
+    "helpdesk.add_internal_note": "Use to leave a private note on a support ticket that only your colleagues on the support team can read.",
+    "helpdesk.merge_tickets": "Use when a customer sent the same problem twice and you want to fold the duplicate into one ticket.",
+    "helpdesk.escalate_ticket": "Use to pass a tough support case up to a more senior support tier and explain why.",
+    "helpdesk.list_macros": "Use to see the saved canned responses and quick actions an agent can use on support tickets.",
+    "helpdesk.apply_macro": "Use when you want to run a saved canned reply or quick action on a support ticket.",
+    "helpdesk.search_help_articles": "Use to look through published help center and knowledge base articles for an answer to give a customer.",
+    "helpdesk.get_satisfaction_ratings": "Use to see how customers rated their support experience, with scores and comments, over a time period.",
+    "helpdesk.list_sla_breaches": "Use to find support tickets that are overdue or about to miss their promised response time.",
+    "chat.send_message": "Use to post a message in a team channel so everyone there can see it.",
+    "chat.send_direct_message": "Use when you want to message one person privately instead of posting in a channel.",
+    "chat.reply_in_thread": "Use to respond inside an existing message thread rather than starting a new post in the channel.",
+    "chat.search_messages": "Use to hunt for something someone said in chat across the channels you can see.",
+    "chat.get_channel_history": "Use when you want to catch up on the latest messages posted in a channel.",
+    "chat.get_thread": "Use to read every reply in a chat conversation thread from start to end.",
+    "chat.list_channels": "Use to see which channels exist in the workspace, so you can find the right place to post.",
+    "chat.create_channel": "Use when a new project or topic needs its own public or private chat room.",
+    "chat.invite_to_channel": "Use to add people to a chat channel so they can join the conversation.",
+    "chat.add_reaction": "Use to react to a chat message with an emoji, like a thumbs up, instead of writing a reply.",
+    "chat.schedule_message": "Use when you want a chat message to go out later at a set time instead of right now.",
+    "chat.upload_file": "Use to share a file or document in a chat channel with the team.",
+    "chat.list_users": "Use to see the people in the chat workspace, along with their profiles and whether they are online.",
+    "mail.send_email": "Use to write and send an email right away from your own mailbox, with recipients and attachments.",
+    "mail.create_draft": "Use when you want an email written and saved to review later without actually sending it.",
+    "mail.search_emails": "Use to find emails in your inbox by sender, subject, date range or label.",
+    "mail.get_email": "Use when you have a message and want to open and read the whole email.",
+    "mail.reply_to_email": "Use to answer an email in the same conversation, either to the sender or to everyone on it.",
+    "mail.forward_email": "Use when you want to pass an email along to someone else with a short note on top.",
+    "mail.apply_label": "Use to tag or untag an email conversation with labels or folders to keep your inbox organized.",
+    "mail.archive_thread": "Use to clear an email conversation out of the inbox without deleting it.",
+    "mail.delete_email": "Use when you want to throw an email away by moving it to the trash.",
+    "mail.create_filter": "Use to set an automatic mail rule that labels, archives or forwards incoming messages matching certain conditions.",
+    "mail.set_vacation_responder": "Use when you are going out of office and want an automatic away reply sent to people who email you.",
+    "mail.get_attachment": "Use to download a file that came attached to an email.",
+    "calendar.create_event": "Use to put a meeting or appointment on the calendar with a time, place and invited people.",
+    "calendar.update_event": "Use when a meeting needs rescheduling or changing, such as a new time, title, location or guest list.",
+    "calendar.delete_event": "Use to cancel a meeting or appointment and let the attendees know it is off.",
+    "calendar.list_events": "Use to see what is on the calendar between two dates, like my schedule for next week.",
+    "calendar.get_event": "Use when you want the full details of one meeting, including who is invited and who has replied.",
+    "calendar.find_free_slots": "Use to work out when everyone is free for a meeting of a given length.",
+    "calendar.respond_to_event": "Use to say yes, no or maybe to a meeting invitation you received.",
+    "calendar.list_calendars": "Use to see which calendars you can view, such as your own, shared or team calendars.",
+    "calendar.book_room": "Use when a meeting needs a conference room reserved, based on size and building.",
+    "calendar.set_working_hours": "Use to set the days and hours you work and your time zone so people know when to book you.",
+    "files.search_files": "Use to find a document, spreadsheet or folder in shared storage by its name or what is inside it.",
+    "files.read_file": "Use when you want to open a file and read its text contents.",
+    "files.create_document": "Use to make a brand new document, spreadsheet or slide deck, optionally in a chosen folder.",
+    "files.update_document": "Use to edit a document by replacing its text or adding more text at the end.",
+    "files.upload_file": "Use when you want to put a file from a link into a folder in shared storage.",
+    "files.share_file": "Use to give a coworker or group permission to view or edit a file.",
+    "files.list_permissions": "Use to check who currently has access to a file and what they are allowed to do.",
+    "files.revoke_access": "Use when you want to stop sharing a file with someone by removing their access.",
+    "files.move_file": "Use to move a file into another folder to tidy up your storage.",
+    "files.create_folder": "Use to make a new folder, maybe inside another folder, to organize files.",
+    "files.read_sheet_range": "Use when you want to pull the values from a block of cells in a spreadsheet.",
+    "files.append_sheet_rows": "Use to add new rows of data to the bottom of a spreadsheet.",
+    "files.export_pdf": "Use to turn a document into a PDF so you can send, print or archive it.",
+    "wiki.search_pages": "Use to find a page or database in the team wiki or notes by its title or content.",
+    "wiki.get_page": "Use when you want to read a wiki page, and get it back as Markdown text.",
+    "wiki.create_page": "Use to write a new wiki page or note under a parent page or inside a database.",
+    "wiki.update_page": "Use to rewrite the content or properties of an existing wiki page.",
+    "wiki.append_blocks": "Use when you want to add more content to the bottom of a wiki page without replacing what is there.",
+    "wiki.add_page_comment": "Use to leave a comment or feedback on a wiki page.",
+    "wiki.query_database": "Use to filter and sort the rows in a wiki database, like listing all entries with a certain status.",
+    "wiki.add_database_row": "Use to add a new entry or record to a wiki database table.",
+    "wiki.get_page_history": "Use when you want to see earlier versions of a wiki page and who edited it and when.",
+    "wiki.restore_page_version": "Use to undo bad edits by rolling a wiki page back to an older version.",
+    "wiki.share_page": "Use to give a person or group access to a wiki page, as a viewer or editor.",
+    "warehouse.run_query": "Use to run a read-only SQL query on the database and get the resulting rows back.",
+    "warehouse.list_tables": "Use when you want to see which tables and views exist in a database schema.",
+    "warehouse.describe_table": "Use to look at a table's columns, data types and comments before writing a query.",
+    "warehouse.explain_query": "Use when a SQL query is slow and you want its execution plan without actually running it.",
+    "warehouse.list_slow_queries": "Use to find the slowest database queries over a recent period so you can tune performance.",
+    "warehouse.create_index": "Use to add a database index on some columns to speed up lookups.",
+    "warehouse.export_query_results": "Use when you want the output of a SQL query saved as a CSV or Parquet file.",
+    "warehouse.get_table_stats": "Use to check a table's row count, disk size and when it was last cleaned up.",
+    "warehouse.list_running_queries": "Use to see which database statements are executing right now and whether they are holding locks.",
+    "warehouse.cancel_query": "Use to stop a runaway or stuck database query that is hogging resources.",
+    "warehouse.restore_snapshot": "Use when data was lost or damaged and you need to bring a database back to an earlier point in time.",
+    "monitor.query_metrics": "Use to chart or pull time-series numbers like CPU, latency or error rates over a time range.",
+    "monitor.search_logs": "Use when you need to dig through application logs for errors or messages from a service.",
+    "monitor.list_alerts": "Use to see which alerts are going off right now or fired recently.",
+    "monitor.acknowledge_alert": "Use when you are on it and want a firing alert to stop paging people.",
+    "monitor.mute_alert": "Use to silence a noisy alert rule for a while, such as during planned maintenance.",
+    "monitor.create_alert_rule": "Use to set up a new alert that warns the team when a metric crosses a threshold.",
+    "monitor.create_incident": "Use when something is broken in production and you need to declare an outage with a severity and a lead.",
+    "monitor.update_incident": "Use to change the status, severity or summary of an ongoing incident as things develop.",
+    "monitor.get_error_group": "Use to look at one grouped crash or exception, with its stack trace, how often it happens and which releases it hits.",
+    "monitor.list_error_groups": "Use to see the most frequent or newest application errors and crashes for a service.",
+    "monitor.get_trace": "Use when you want to follow one request through the system and see how long each step took.",
+    "monitor.who_is_on_call": "Use to find out who is currently on call and should be contacted for an outage.",
+    "monitor.override_on_call": "Use when someone needs to swap or cover the on-call shift for a period, replacing the scheduled engineer.",
+    "monitor.list_dashboards": "Use to find the monitoring dashboards available, such as one for a particular service.",
+    "monitor.create_uptime_check": "Use to have a website or endpoint pinged regularly so you find out when it goes down.",
+    "cluster.list_pods": "Use to see which pods are running in a namespace, with their status and how many times they restarted.",
+    "cluster.get_pod_logs": "Use when you want the log output from a container in a pod to debug why it is failing.",
+    "cluster.describe_pod": "Use to see the events and conditions of a pod when it is stuck, crashing or will not start.",
+    "cluster.scale_deployment": "Use to run more or fewer copies of an app by changing the replica count.",
+    "cluster.restart_deployment": "Use when an app is misbehaving and you want to bounce it with a rolling restart.",
+    "cluster.rollback_deployment": "Use to undo a bad release by going back to an earlier version of a deployment.",
+    "cluster.set_image": "Use to deploy a new version by changing the container image a deployment runs.",
+    "cluster.get_rollout_status": "Use when you want to check whether a deployment rollout has finished or is still progressing.",
+    "cluster.list_nodes": "Use to see the servers in the cluster, with their capacity, health and version.",
+    "cluster.drain_node": "Use when a server needs maintenance and you want to move workloads off the node and stop new ones landing.",
+    "cluster.update_config_map": "Use to change application settings by editing values in a config map.",
+    "cluster.rotate_secret": "Use when a password or key may be leaked or expired and you want a fresh value generated and apps restarted.",
+    "cluster.create_cron_job": "Use to schedule a recurring job in the cluster that runs a container on a timer.",
+    "cluster.get_resource_usage": "Use to check how much CPU and memory pods or nodes are consuming.",
+    "billing.create_customer": "Use to add a new customer to the billing system with their email, name and currency.",
+    "billing.search_customers": "Use to look up a paying customer by email, name or other details.",
+    "billing.create_invoice": "Use when you need to prepare a bill for a customer with line items, saved as a draft.",
+    "billing.send_invoice": "Use to finalize a draft invoice and email it to the customer for payment.",
+    "billing.void_invoice": "Use when an invoice was wrong or is no longer owed and you want to cancel it.",
+    "billing.list_invoices": "Use to see invoices for a customer or by status, such as all unpaid bills.",
+    "billing.create_refund": "Use to give money back to a customer, either the whole payment or just part of it.",
+    "billing.get_payment": "Use to check a payment's status and see why it failed if it did.",
+    "billing.create_subscription": "Use to sign a customer up for a recurring plan, optionally with a free trial.",
+    "billing.update_subscription": "Use when a customer upgrades, downgrades or changes seat count on their plan, with prorated charges.",
+    "billing.cancel_subscription": "Use to end a customer's recurring plan either immediately or when the current period finishes.",
+    "billing.create_coupon": "Use to make a discount code giving a percentage or fixed amount off, with an expiry and usage limit.",
+    "billing.create_payment_link": "Use when you want a shareable link a customer can click to pay for a product.",
+    "billing.get_balance": "Use to see how much money is available and how much is still pending in the account.",
+    "billing.list_disputes": "Use to review chargebacks and customer payment disputes along with their evidence deadlines.",
+    "crm.create_contact": "Use to add a new person, with their email and phone, to the sales contact database.",
+    "crm.search_contacts": "Use to look up a contact or lead by name, email, company or account owner.",
+    "crm.update_contact": "Use when a contact's details change and you want to edit their record.",
+    "crm.merge_contacts": "Use to combine two duplicate contact records into a single clean one.",
+    "crm.create_company": "Use to add a new customer or prospect organization to the sales database.",
+    "crm.create_deal": "Use when you have a new sales opportunity and want to record it with an amount, stage and close date.",
+    "crm.update_deal_stage": "Use to move a sales deal forward or backward to another stage in the pipeline.",
+    "crm.list_deals": "Use to see open sales opportunities filtered by stage, owner or expected close date.",
+    "crm.log_activity": "Use to record a call, meeting or note against a contact or deal after you talk with them.",
+    "crm.get_contact_timeline": "Use when you want the history of every interaction and activity with a particular contact.",
+    "crm.enroll_in_sequence": "Use to put a contact into an automated series of follow-up emails.",
+    "crm.create_quote": "Use to generate a price quote or proposal document from the items on a deal.",
+    "crm.assign_owner": "Use to hand a contact, company or deal to a particular salesperson.",
+    "analytics.run_report": "Use to get numbers on how users behave in the product, such as counts of an event with breakdowns over time.",
+    "analytics.get_funnel": "Use when you want to see how many users drop off between steps, such as signup to purchase.",
+    "analytics.get_retention": "Use to see how many users come back over time after first doing something, as a cohort table.",
+    "analytics.list_events": "Use to see which tracked events exist and how often each one fires.",
+    "analytics.create_cohort": "Use to save a group of users who match some filter so you can reuse it later.",
+    "analytics.get_experiment_results": "Use to check how each variant of an A/B test performed and whether the difference is statistically meaningful.",
+    "analytics.set_feature_flag": "Use to switch a feature on or off, or roll it out to a percentage of users in an environment.",
+    "analytics.list_dashboards": "Use to find saved analytics dashboards or reports by name when you want to open one.",
+    "analytics.get_user_activity": "Use when you want to see everything one particular user did in the product, event by event.",
+    "browser.web_search": "Use to search the internet and get back titles, links and short snippets for a question.",
+    "browser.fetch_url": "Use when you have a link and want the text of that web page.",
+    "browser.take_screenshot": "Use to capture a picture of how a web page looks.",
+    "browser.click_element": "Use to click a button, link or other element on the web page that is currently open.",
+    "browser.fill_form": "Use to type values into the fields of an online form and optionally submit it.",
+    "browser.navigate": "Use to go to a web address in the current browser tab.",
+    "browser.download_file": "Use when you want to save a file from a link on a web page to your computer."
+  };
+
+  // ------------------------------------------------- tools as JSON
+  // The shorthand above is expanded into the JSON a client would really send,
+  // because the size of that JSON is the thing being paid for.
+  function param(spec) {
+    const c = spec.indexOf(":");
+    let head = spec.slice(0, c);
+    const desc = spec.slice(c + 1);
+    let values = null;
+    const eq = head.indexOf("=");
+    if (eq >= 0) { values = head.slice(eq + 1).split("/"); head = head.slice(0, eq); }
+    const type = head.includes("#") ? "integer" : head.includes("?") ? "boolean" : "string";
+    const schema = head.includes("[]") ? { type: "array", items: { type }, description: desc }
+                                       : { type, description: desc };
+    if (values) schema.enum = values;
+    return { name: head.replace(/[*#?\[\]]/g, ""), required: head.includes("*"), schema, desc,
+             values: values || [] };
+  }
+
+  const TOOLS = [];
+  for (const server of Object.keys(SERVERS)) {
+    for (const [tool, family, description, spec] of SERVERS[server]) {
+      const params = spec.split(";").map(param), properties = {};
+      for (const p of params) properties[p.name] = p.schema;
+      TOOLS.push({
+        id: TOOLS.length, server, tool, key: server + "." + tool, family, description, params,
+        json: JSON.stringify({
+          name: server + "__" + tool, description,
+          input_schema: { type: "object", properties,
+                          required: params.filter((p) => p.required).map((p) => p.name) }
+        })
+      });
+    }
+  }
+  const BY_KEY = new Map(TOOLS.map((t) => [t.key, t]));
+  const TOTAL_CHARS = TOOLS.reduce((a, t) => a + t.json.length, 0);
+
+  // An ESTIMATE, not a count: characters divided by a rule-of-thumb 4. Every
+  // token figure on the page goes through this one function.
+  const CHARS_PER_TOKEN = 4;
+  function estTokens(chars, per) { return Math.round(chars / (per || CHARS_PER_TOKEN)); }
+
+  // ------------------------------------------------------- tokenising
+  const STOP = new Set(("a an and are as at be been but by can could did do does for from had has " +
+    "have he her here him his how i if in into is it its me my no not of on or our she so some " +
+    "than that the their them then there these they this to us was we were what when where which " +
+    "who why will with would you your").split(" "));
+
+  // Harman's S-stemmer: plurals only, three rules, first match wins.
+  function stem(w) {
+    if (w.length < 4) return w;
+    if (w.endsWith("ies") && !/(eies|aies)$/.test(w)) return w.slice(0, -3) + "y";
+    if (w.endsWith("es") && !/(aes|ees|oes)$/.test(w)) return w.slice(0, -1);
+    if (w.endsWith("s") && !/(us|ss)$/.test(w)) return w.slice(0, -1);
+    return w;
+  }
+  function tokens(s) {
+    return (s.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => !STOP.has(w)).map(stem);
+  }
+
+  // ------------------------------------------------------------ BM25
+  // One index over three weighted fields. Weight 0 removes a field, so
+  // "name", "name + description" and "full schema" are the same code.
+  const FIELDS = {
+    name:   { name: 1, desc: 0, schema: 0 },
+    desc:   { name: 1, desc: 1, schema: 0 },
+    schema: { name: 1, desc: 1, schema: 1 }
+  };
+  const K1 = 1.2, B = 0.75;
+
+  // The words of each field. "extra" is an optional map of tool -> sentence
+  // added to the description before indexing.
+  const NO_EXTRA = {}, FIELD_CACHE = new WeakMap();
+  function fieldTokens(extra) {
+    const key = extra || NO_EXTRA;
+    if (!FIELD_CACHE.has(key)) FIELD_CACHE.set(key, TOOLS.map((t) => ({
+      name: tokens(t.server + " " + t.tool),
+      desc: tokens(t.description + " " + (key[t.key] || "")),
+      schema: tokens(t.params.map((p) => p.name + " " + p.desc + " " + p.values.join(" ")).join(" "))
+    })));
+    return FIELD_CACHE.get(key);
+  }
+
+  function buildIndex(opt) {
+    const o = Object.assign({ weights: FIELDS.desc, k1: K1, b: B, extra: null }, opt || {});
+    const postings = new Map(), len = [];
+    fieldTokens(o.extra).forEach((f, id) => {
+      const tf = new Map();
+      let n = 0;
+      for (const field of ["name", "desc", "schema"]) {
+        const w = o.weights[field];
+        if (!w) continue;
+        for (const term of f[field]) { tf.set(term, (tf.get(term) || 0) + w); n += w; }
+      }
+      len.push(n);
+      for (const [term, c] of tf) {
+        if (!postings.has(term)) postings.set(term, []);
+        postings.get(term).push([id, c]);
+      }
+    });
+    const avg = len.reduce((a, c) => a + c, 0) / len.length;
+    return { postings, len, avg, k1: o.k1, b: o.b, N: TOOLS.length };
+  }
+
+  function idf(ix, term) {
+    const n = (ix.postings.get(term) || []).length;
+    return Math.log(1 + (ix.N - n + 0.5) / (n + 0.5));
+  }
+
+  // Returns only tools that share a word with the request. A tool that scores
+  // zero has not been found, and padding the list with it would flatter recall.
+  function search(ix, text) {
+    const score = new Map(), why = new Map();
+    for (const term of new Set(tokens(text))) {
+      const post = ix.postings.get(term);
+      if (!post) continue;
+      const w = idf(ix, term);
+      for (const [id, tf] of post) {
+        const s = w * tf * (ix.k1 + 1) / (tf + ix.k1 * (1 - ix.b + ix.b * ix.len[id] / ix.avg));
+        score.set(id, (score.get(id) || 0) + s);
+        if (!why.has(id)) why.set(id, []);
+        why.get(id).push([term, s]);
+      }
+    }
+    return [...score].map(([id, s]) => ({ id, score: s, why: why.get(id) }))
+      .sort((a, b) => (b.score - a.score) || (a.id - b.id));
+  }
+
+  // ------------------------------------------------------- the split
+  // Development half: I may read its misses. Held-out half: scored, not read.
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), 1 | t);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const SEED = 20261229;
+  const REQS = [];
+  for (const style of Object.keys(REQUESTS)) for (const [text, label] of REQUESTS[style])
+    REQS.push({ id: REQS.length, style, text, half: "none",
+                need: label ? label.split(" ").map((k) => BY_KEY.get(k).id) : [] });
+  const NEEDY = REQS.filter((r) => r.need.length > 0);
+
+  function splitHalves(seed) {
+    const rnd = mulberry32(seed), half = new Map();
+    for (const size of [1, 2, 3]) {              // same mix of sizes in both halves
+      const g = NEEDY.filter((r) => r.need.length === size);
+      for (let i = g.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [g[i], g[j]] = [g[j], g[i]];
+      }
+      g.forEach((r, i) => half.set(r.id, i % 2 ? "held" : "dev"));
+    }
+    return half;
+  }
+  for (const [id, half] of splitHalves(SEED)) REQS[id].half = half;
+  const DEV = NEEDY.filter((r) => r.half === "dev"), HELD = NEEDY.filter((r) => r.half === "held");
+
+  // ----------------------------------------------------- the two metrics
+  // For every request, the position of each tool it needs (Infinity = never).
+  function positions(rank, reqs) {
+    return reqs.map((r) => {
+      const at = new Map(rank(r.text).map((h, i) => [h.id, i + 1]));
+      return { r, at: r.need.map((id) => at.get(id) || Infinity) };
+    });
+  }
+  // Share of needed tools that made the list.
+  function recallAt(rows, k) {
+    let hit = 0, all = 0;
+    for (const x of rows) for (const p of x.at) { all++; if (p <= k) hit++; }
+    return hit / all;
+  }
+  // Share of REQUESTS whose every needed tool made the list.
+  function allPresentAt(rows, k) {
+    return rows.filter((x) => x.at.every((p) => p <= k)).length / rows.length;
+  }
+  // Smallest k that reaches a target recall, or null if no k does.
+  function kFor(rows, target) {
+    for (let k = 1; k <= TOOLS.length; k++) if (recallAt(rows, k) >= target - 1e-12) return k;
+    return null;
+  }
+  // Mean size of what gets loaded at k.
+  function loadAt(rank, reqs, k) {
+    let n = 0, chars = 0;
+    for (const r of reqs) for (const h of rank(r.text).slice(0, k)) { n++; chars += TOOLS[h.id].json.length; }
+    return { tools: n / reqs.length, chars: chars / reqs.length };
+  }
+
+  // --------------------------------------------------- why a tool missed
+  // no-word : shares no indexed word with the request, so no k can reach it
+  // twin    : would be inside k if its near-duplicates were removed
+  // crowded : scored, but outranked by tools that are not near-duplicates
+  function missCause(hits, id, k) {
+    const at = hits.findIndex((h) => h.id === id);
+    if (at < 0) return "no-word";
+    if (at < k) return "found";
+    const family = TOOLS[id].family;
+    const alone = hits.filter((h) => h.id === id || !family || TOOLS[h.id].family !== family);
+    return alone.findIndex((h) => h.id === id) < k ? "twin" : "crowded";
+  }
+  function causes(rank, reqs, k) {
+    const c = { found: 0, "no-word": 0, twin: 0, crowded: 0, total: 0, loaded: 0, needed: 0, twinSlots: 0 };
+    for (const r of reqs) {
+      const hits = rank(r.text);
+      for (const id of r.need) { c[missCause(hits, id, k)]++; c.total++; }
+      const fam = new Set(r.need.map((id) => TOOLS[id].family).filter(Boolean));
+      for (const h of hits.slice(0, k)) {
+        c.loaded++;
+        if (r.need.includes(h.id)) c.needed++;
+        else if (fam.has(TOOLS[h.id].family)) c.twinSlots++;
+      }
+    }
+    return c;
+  }
+
+  // ------------------------------------------- two better lexical rankers
+  // 1. The same BM25, with field weights, k1 and b picked by grid search on
+  //    the development half.
+  const GRID = [];
+  for (const name of [1, 2, 3, 5]) for (const schema of [0, 0.5, 1])
+    for (const k1 of [0.6, 1.2, 2]) for (const b of [0, 0.25, 0.5, 0.75, 1])
+      GRID.push({ weights: { name, desc: 1, schema }, k1, b });
+
+  function tune(extra, k) {
+    let best = null;
+    for (const cfg of GRID) {
+      const ix = buildIndex(Object.assign({ extra }, cfg));
+      const rows = positions((t) => search(ix, t), DEV);
+      const recall = recallAt(rows, k), all = allPresentAt(rows, k);
+      if (!best || recall > best.recall + 1e-12 ||
+          (Math.abs(recall - best.recall) <= 1e-12 && all > best.all + 1e-12)) best = { cfg, recall, all };
+    }
+    return best;
+  }
+
+  // 2. BM25 fused with character trigrams, which can connect "deploy" to
+  //    "deployment". Reciprocal rank fusion with the usual constant 60.
+  function trigrams(words) {
+    const m = new Map();
+    for (const w of words) {
+      const p = "#" + w + "#";
+      for (let i = 0; i + 3 <= p.length; i++) m.set(p.slice(i, i + 3), (m.get(p.slice(i, i + 3)) || 0) + 1);
+    }
+    return m;
+  }
+  function trigramIndex(extra) {
+    const docs = fieldTokens(extra).map((f) => trigrams(f.name.concat(f.desc)));
+    const df = new Map();
+    for (const d of docs) for (const g of d.keys()) df.set(g, (df.get(g) || 0) + 1);
+    const vec = (m) => {
+      const v = new Map(); let n = 0;
+      for (const [g, tf] of m) if (df.has(g)) {
+        const x = (1 + Math.log(tf)) * Math.log(1 + docs.length / df.get(g));
+        v.set(g, x); n += x * x;
+      }
+      return { v, n: Math.sqrt(n) || 1 };
+    };
+    return { docs: docs.map(vec), vec };
+  }
+  function trigramSearch(tx, text) {
+    const q = tx.vec(trigrams(tokens(text))), out = [];
+    tx.docs.forEach((d, id) => {
+      let s = 0;
+      for (const [g, x] of q.v) s += x * (d.v.get(g) || 0);
+      if (s > 0) out.push({ id, score: s / (q.n * d.n) });
+    });
+    return out.sort((a, b) => (b.score - a.score) || (a.id - b.id));
+  }
+  function fuse(lists) {
+    const s = new Map();
+    for (const list of lists) list.forEach((h, i) => s.set(h.id, (s.get(h.id) || 0) + 1 / (61 + i)));
+    return [...s].map(([id, score]) => ({ id, score })).sort((a, b) => (b.score - a.score) || (a.id - b.id));
+  }
+
+  // The control for the hand rewrites: no judgement at all. Paste the text of
+  // every missed development request onto the tool it needed.
+  function pasteMisses(k) {
+    const ix = buildIndex(), extra = {};
+    for (const x of positions((t) => search(ix, t), DEV)) x.r.need.forEach((id, i) => {
+      if (x.at[i] > k) extra[TOOLS[id].key] = ((extra[TOOLS[id].key] || "") + " " + x.r.text).trim();
+    });
+    return extra;
+  }
+
+  // ------------------------------------------------ searching a second time
+  // Mechanical, so it can be measured: cut the request at commas, colons,
+  // "and" and "then", search each piece, load the union.
+  function clauses(text) {
+    return text.split(/[,;:]|\band\b|\bthen\b/i).map((s) => s.trim()).filter(Boolean);
+  }
+  function clauseLoad(ix, text, k) {
+    const ids = new Set();
+    for (const c of clauses(text)) for (const h of search(ix, c).slice(0, k)) ids.add(h.id);
+    return ids;
+  }
+  // ASSUMED, not measured: a model that notices a missing tool and rewords the
+  // search finds it with probability s, independently, on each of n tries. How
+  // many tools each request is missing after the first search IS measured.
+  function missingCounts(rows, k) {
+    const c = [0, 0, 0, 0];
+    for (const x of rows) c[x.at.filter((p) => p > k).length]++;
+    return c;
+  }
+  function afterRetries(counts, s, n) {
+    const found = 1 - Math.pow(1 - s, n), total = counts.reduce((a, b) => a + b, 0);
+    return counts.reduce((sum, c, missing) => sum + c * Math.pow(found, missing), 0) / total;
+  }
+
+  // ------------------------------------------------------- the session bill
+  // Unit: the price of one ordinary input token. A provider with prompt caching
+  // charges "read" for tokens it already holds as an identical prefix and
+  // "write" for tokens it stores. Tool definitions sit at the FRONT of the
+  // prompt, so changing one invalidates everything behind it.
+  //   T all definitions   L definitions loaded per turn   Q the search tool
+  //   S system prompt     h tokens each turn adds         g share of turns that search
+  //   read, write         price multipliers               out cost of the extra search call's output
+  const BILL = { T: 0, L: 0, Q: 120, S: 1500, h: 600, g: 1, read: 0.1, write: 1.25, out: 200 };
+
+  function turnCost(plan, p, i) {
+    const past = (i - 1) * p.h;
+    if (plan === "carry")                       // every definition, never changes
+      return i === 1 ? p.write * (p.T + p.S + p.h)
+                     : p.read * (p.T + p.S + past) + p.write * p.h;
+    if (plan === "swap")                        // a new short list up front, nothing reusable
+      return p.L + p.S + past + p.h;
+    // "append": the prefix never changes; found definitions join the conversation
+    const held = p.Q + p.S + past + (i - 1) * p.g * p.L;
+    const first = i === 1 ? p.write * (held + p.h) : p.read * held + p.write * p.h;
+    const again = p.read * (held + p.h) + p.write * p.L + p.out;   // the second model call
+    return first + p.g * again;
+  }
+  function sessionCost(plan, p, n) {
+    let sum = 0;
+    for (let i = 1; i <= n; i++) sum += turnCost(plan, p, i);
+    return sum;
+  }
+  // From turn 2 on every plan is a straight line in i, so a session is a
+  // quadratic in n and the break-even is a root rather than a search.
+  function line(plan, p) {
+    const c2 = turnCost(plan, p, 2), c3 = turnCost(plan, p, 3);
+    return { first: turnCost(plan, p, 1), slope: c3 - c2, base: c2 - 2 * (c3 - c2) };
+  }
+  // First turn count at which plan a has cost at least as much as plan b.
+  function breakEven(a, b, p) {
+    const x = line(a, p), y = line(b, p);
+    const F = x.first - y.first, A = x.base - y.base, M = x.slope - y.slope;
+    if (F >= 0) return 1;
+    const qa = M / 2, qb = A + M / 2, qc = F - A - M;
+    if (Math.abs(qa) < 1e-12) return qb > 1e-12 ? Math.max(2, Math.ceil(-qc / qb - 1e-9)) : null;
+    const disc = qb * qb - 4 * qa * qc;
+    if (disc < 0) return null;
+    const roots = [(-qb - Math.sqrt(disc)) / (2 * qa), (-qb + Math.sqrt(disc)) / (2 * qa)]
+      .sort((u, v) => u - v).filter((n) => n > 1);
+    return roots.length ? Math.max(2, Math.ceil(roots[0] - 1e-9)) : null;
+  }
+  // Tokens of system prompt + history above which ONE swapped turn costs more
+  // than one turn of carrying everything.
+  function swapContextLimit(p) {
+    return (p.read * p.T - p.L + (p.write - 1) * p.h) / (1 - p.read);
+  }
+
+  // ---------------------------------------------------- the append-only loader
+  // What the agent loop calls. Returns only definitions it has not returned
+  // before, so the caller can add them at the end and leave the prefix alone.
+  function makeLoader(ix, k) {
+    const loaded = new Set();
+    return {
+      loaded,
+      find(text) {
+        const fresh = search(ix, text).slice(0, k).filter((h) => !loaded.has(h.id));
+        for (const h of fresh) loaded.add(h.id);
+        return fresh.map((h) => TOOLS[h.id]);
+      }
+    };
+  }
+
+  return {
+    SERVERS, REQUESTS, REWRITES, EVERYDAY, TOOLS, BY_KEY, TOTAL_CHARS, CHARS_PER_TOKEN, estTokens,
+    STOP, stem, tokens, FIELDS, K1, B, fieldTokens, buildIndex, idf, search,
+    SEED, REQS, NEEDY, DEV, HELD, splitHalves, positions, recallAt, allPresentAt, kFor, loadAt,
+    missCause, causes, GRID, tune, trigramIndex, trigramSearch, fuse, pasteMisses,
+    clauses, clauseLoad, missingCounts, afterRetries,
+    BILL, turnCost, sessionCost, line, breakEven, swapContextLimit, makeLoader
+  };
+})();
+// ===== ENGINE:END =====
+</script>
+
+<script>
+function showTab(name) {
+  for (const t of ["look", "und", "build"]) document.getElementById(t).classList.toggle("hidden", t !== name);
+  document.getElementById("tabLook").classList.toggle("tab-active", name === "look");
+  document.getElementById("tabUnd").classList.toggle("tab-active", name === "und");
+  document.getElementById("tabBuild").classList.toggle("tab-active", name === "build");
+}
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// left: indexes of the columns that hold words rather than numbers
+function table(id, head, rows, left) {
+  const L = new Set([0].concat(left || []));
+  el(id).innerHTML =
+    "<tr>" + head.map((h, i) => "<th" + (L.has(i) ? ' class="l"' : "") + ">" + h + "</th>").join("") + "</tr>" +
+    rows.map((r) => "<tr" + (r.cls ? ' class="' + r.cls + '"' : "") + ">" +
+      r.cells.map((c, i) => "<td" + (L.has(i) ? ' class="l"' : "") + ">" + c + "</td>").join("") + "</tr>").join("");
+}
+function selfCheckPanel(fn) {
+  const out = []; let n = 0, bad = 0;
+  const t = (label, cond, detail = "") => {
+    n += 1;
+    if (!cond) { bad += 1; console.error("self-check failed: " + label + " " + detail); }
+    out.push('<div><span class="' + (cond ? "ok" : "warn") + '">' + (cond ? "PASS" : "FAIL") +
+      '</span><span>' + label + '</span><span class="m">' + detail + "</span></div>");
+  };
+  fn(t);
+  el("selftest").innerHTML =
+    '<p class="note" style="margin:0 0 8px"><b class="' + (bad ? "warn" : "ok") + '">' +
+    (n - bad) + " of " + n + " checks pass</b>" + (bad ? " &mdash; " + bad + " FAILED" : "") + ".</p>" + out.join("");
+}
+
+const E = ENGINE;
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const pct = (v) => (v * 100).toFixed(1) + "%";
+const int = (v) => Math.round(v).toLocaleString("en-US");
+const PAIRS = sum(E.NEEDY.map((r) => r.need.length));
+const EXTRAS = { orig: null, patched: E.REWRITES, everyday: E.EVERYDAY };
+const never = '<span class="pill bad">never</span>';
+
+const CACHE = new Map();
+function ranker(field, extra) {
+  const key = field + "|" + extra;
+  if (!CACHE.has(key)) {
+    const ix = E.buildIndex({ weights: E.FIELDS[field], extra: EXTRAS[extra] });
+    const rank = (t) => E.search(ix, t);
+    CACHE.set(key, { ix, rank, rows: E.positions(rank, E.NEEDY) });
+  }
+  return CACHE.get(key);
+}
+const BASE = ranker("desc", "orig"), EVERY = ranker("desc", "everyday");
+const only = (rows, f) => rows.filter((x) => f(x.r));
+const unseen = (rows) => sum(rows.map((x) => x.at.filter((p) => p === Infinity).length));
+const byWord = (why) => why.slice().sort((a, b) => b[1] - a[1])
+  .map(([w, s]) => esc(w) + "&nbsp;" + s.toFixed(2)).join(" + ");
+
+// ---------------------------------------------------------------- LOOK
+{
+  const groups = { close: "Worded like the descriptions", talk: "Worded the way people talk",
+                   two: "Needs two tools", three: "Needs three tools", none: "Needs no tool" };
+  el("pick").innerHTML = '<option value="">pick a labelled request&hellip;</option>' + Object.keys(groups).map((g) =>
+    '<optgroup label="' + groups[g] + '">' + E.REQS.filter((r) => r.style === g).map((r) =>
+      '<option value="' + r.id + '">' + esc(r.text.length > 62 ? r.text.slice(0, 60) + "…" : r.text) + "</option>").join("") +
+    "</optgroup>").join("");
+}
+function pickRequest() {
+  const id = el("pick").value;
+  if (id === "") return;
+  el("q").value = E.REQS[+id].text;
+  render();
+}
+
+function render() {
+  const k = +el("sK").value, text = el("q").value.trim();
+  const R = ranker(el("fField").value, el("fExtra").value);
+  const hits = R.rank(text), loaded = hits.slice(0, k);
+  const known = E.REQS.find((r) => r.text.toLowerCase() === text.toLowerCase());
+  const need = known ? known.need : null;
+  el("vK").textContent = "k = " + k;
+  el("pick").value = known ? String(known.id) : "";
+
+  const chars = sum(loaded.map((h) => E.TOOLS[h.id].json.length));
+  const got = need ? need.filter((id) => loaded.some((h) => h.id === id)).length : 0;
+  const kpi = (v, l, c) => '<div class="kpi"><b' + (c ? ' class="' + c + '"' : "") + ">" + v + "</b><span>" + l + "</span></div>";
+  el("kpis").innerHTML =
+    kpi(loaded.length + " of " + E.TOOLS.length, "definitions loaded") +
+    kpi("~" + int(E.estTokens(chars)), "estimated tokens, instead of ~" + int(E.estTokens(E.TOTAL_CHARS))) +
+    (!need ? kpi("&mdash;", "needed tools (your own text has no label)")
+      : !need.length ? kpi("none needed", "this request needs no tool")
+      : kpi(got + " of " + need.length, "needed tools loaded for this request", got === need.length ? "ok" : "warn")) +
+    kpi(pct(E.recallAt(R.rows, k)), "recall@" + k + " over the whole request set; " + pct(E.allPresentAt(R.rows, k)) + " complete");
+
+  const rows = [], shown = Math.min(hits.length, Math.max(k, 7) + 2);
+  hits.slice(0, shown).forEach((h, i) => {
+    const t = E.TOOLS[h.id], wanted = need && need.includes(h.id);
+    rows.push({ cls: (wanted ? "here" : i >= k ? "dim" : "") + (i === k ? " cut" : ""), cells: [
+      i + 1, "<code>" + t.key + "</code>", h.score.toFixed(2), byWord(h.why), int(E.estTokens(t.json.length)),
+      (i < k ? '<span class="pill flat">loaded</span>' : "") +
+      (wanted ? ' <span class="pill ' + (i < k ? "good" : "bad") + '">needed</span>' : "")] });
+  });
+  for (const id of need || []) {
+    const at = hits.findIndex((h) => h.id === id);
+    if (at >= 0 && at < shown) continue;
+    rows.push({ cls: "here", cells: [at < 0 ? "&mdash;" : at + 1, "<code>" + E.TOOLS[id].key + "</code>",
+      at < 0 ? "0" : hits[at].score.toFixed(2), at < 0 ? "no word in common with the request" : byWord(hits[at].why),
+      int(E.estTokens(E.TOOLS[id].json.length)), '<span class="pill bad">needed, not loaded</span>'] });
+  }
+  if (!rows.length) rows.push({ cells: ["&mdash;", "nothing matched", "", "no tool shares a word with this request", "", ""] });
+  table("tHits", ["rank", "tool", "score", "score by word", "est. tokens", ""], rows, [1, 3, 5]);
+  const lost = (need || []).filter((id) => !loaded.some((h) => h.id === id));
+  const hidden = lost.some((id) => !hits.some((h) => h.id === id));
+  el("hitsNote").innerHTML = (!lost.length ? "Change the wording and watch the scores move. "
+      : "<b>This request cannot be finished with what was loaded.</b> " + (hidden
+        ? "A larger k will not help, because a needed tool shares no word with the request. Switch the descriptions to the everyday sentences and look again. "
+        : "A larger k would reach the rest. ")) +
+    "Rows under the dashed line are not loaded. Token figures are characters &divide; " + E.CHARS_PER_TOKEN + ", an estimate.";
+
+  renderCurve(R, k);
+  renderBill();
+}
+
+const CH = { w: 480, h: 270, l: 40, r: 12, t: 12, b: 30, max: 30 };
+const cx = (k) => CH.l + (k - 1) / (CH.max - 1) * (CH.w - CH.l - CH.r);
+const cy = (v) => CH.t + (1 - v) * (CH.h - CH.t - CH.b);
+let curve = null;
+function renderCurve(R, k) {
+  const ks = Array.from({ length: CH.max }, (_, i) => i + 1);
+  curve = { rec: ks.map((q) => E.recallAt(R.rows, q)), all: ks.map((q) => E.allPresentAt(R.rows, q)) };
+  const path = (a) => a.map((v, i) => (i ? "L" : "M") + cx(i + 1).toFixed(1) + " " + cy(v).toFixed(1)).join("");
+  const label = (x, y, s, anchor) => '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '" font-size="11" fill="#64748b">' + s + "</text>";
+  let s = "";
+  for (const v of [0, 0.25, 0.5, 0.75, 1])
+    s += '<line x1="' + CH.l + '" x2="' + (CH.w - CH.r) + '" y1="' + cy(v) + '" y2="' + cy(v) + '" stroke="#e2e8f0"/>' + label(CH.l - 6, cy(v) + 4, v * 100 + "%", "end");
+  for (const q of [1, 5, 10, 15, 20, 25, 30]) s += label(cx(q), CH.h - 10, q === 1 ? "k = 1" : q, "middle");
+  s += '<line x1="' + cx(k) + '" x2="' + cx(k) + '" y1="' + CH.t + '" y2="' + cy(0) + '" stroke="#94a3b8" stroke-dasharray="3 3"/>';
+  for (const [a, c] of [[curve.all, "#f47230"], [curve.rec, "#257de0"]])
+    s += '<path d="' + path(a) + '" fill="none" stroke="' + c + '" stroke-width="2" stroke-linejoin="round"/>' +
+         '<circle cx="' + cx(k) + '" cy="' + cy(a[k - 1]) + '" r="5" fill="' + c + '" stroke="#fff" stroke-width="2"/>';
+  s += '<line id="hair" y1="' + CH.t + '" y2="' + cy(0) + '" stroke="#0f172a" stroke-opacity=".45" visibility="hidden"/>';
+  el("chart").querySelector("svg").innerHTML = s;
+
+  const list = [...new Set([1, 3, 5, 10, 20, k])].sort((a, b) => a - b);
+  table("tCurve", ["k", "recall@k", "complete requests", "est. tokens loaded"], list.map((q) => ({
+    cls: q === k ? "here" : "", cells: [q, pct(E.recallAt(R.rows, q)), pct(E.allPresentAt(R.rows, q)),
+      "~" + int(E.estTokens(E.loadAt(R.rank, E.NEEDY, q).chars))] })));
+  el("curveNote").innerHTML = "With this index the blue curve can never pass <b>" + pct(E.recallAt(R.rows, E.TOOLS.length)) +
+    "</b>, however large k gets: " + unseen(R.rows) + " of the " + PAIRS + " needed tools share no word with their request.";
+}
+{
+  const box = el("chart"), svg = box.querySelector("svg"), tip = el("tip");
+  svg.addEventListener("pointermove", (e) => {
+    const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * CH.w;
+    const k = Math.max(1, Math.min(CH.max, Math.round((x - CH.l) / (CH.w - CH.l - CH.r) * (CH.max - 1)) + 1));
+    const hair = el("hair");
+    hair.setAttribute("x1", cx(k)); hair.setAttribute("x2", cx(k)); hair.setAttribute("visibility", "visible");
+    tip.innerHTML = "k = " + k + "<br><b>" + pct(curve.rec[k - 1]) + "</b> needed tools loaded<br><b>" +
+      pct(curve.all[k - 1]) + "</b> requests complete";
+    tip.style.display = "block";
+    const px = cx(k) / CH.w * b.width;
+    tip.style.left = Math.max(0, px > b.width / 2 ? px - tip.offsetWidth - 10 : px + 10) + "px";
+    tip.style.top = "46%";
+  });
+  svg.addEventListener("pointerleave", () => { tip.style.display = "none"; el("hair").setAttribute("visibility", "hidden"); });
+}
+
+const PLANS = { carry: "carry every definition", swap: "new top k in front, each turn", append: "search tool, append what it finds" };
+const LOAD5 = E.loadAt(BASE.rank, E.NEEDY, 5);
+function bill(over) {
+  return Object.assign({}, E.BILL, { T: E.estTokens(E.TOTAL_CHARS), L: E.estTokens(LOAD5.chars) }, over);
+}
+function planTable(id, p, turns, show, unit) {
+  const names = Object.keys(PLANS), cost = names.map((q) => turns.map((n) => E.sessionCost(q, p, n)));
+  table(id, [unit].concat(turns.map((n) => n + (n === 1 ? " turn" : " turns"))), names.map((q, i) => ({
+    cells: [PLANS[q]].concat(turns.map((n, j) => cost.every((c) => cost[i][j] <= c[j])
+      ? '<span class="pill good">' + show(cost[i][j]) + "</span>" : show(cost[i][j]))) })));
+}
+const fromTurn = (n) => (n === null ? "never, at these prices" : "from turn " + int(n));
+function renderBill() {
+  const R = ranker(el("fField").value, el("fExtra").value), k = +el("sK").value;
+  const price = Math.max(0, +el("sPrice").value || 0);
+  const p = bill({ L: E.estTokens(E.loadAt(R.rank, E.NEEDY, k).chars), read: +el("sRead").value,
+                   write: +el("sWrite").value, h: +el("sH").value, g: +el("sG").value / 100 });
+  el("vRead").textContent = "×" + p.read.toFixed(2);
+  el("vWrite").textContent = "×" + p.write.toFixed(2);
+  el("vH").textContent = int(p.h);
+  el("vG").textContent = Math.round(p.g * 100) + "%";
+  planTable("tBill", p, [1, 5, 10, 20, 40], (u) => "$" + int(u * price / 1000), "$ per 1,000 sessions of");
+  const limit = E.swapContextLimit(p);
+  el("billNote").innerHTML =
+    "Changing the list each turn becomes dearer than carrying everything <b>" + fromTurn(E.breakEven("swap", "carry", p)) +
+    "</b>. Appending does <b>" + fromTurn(E.breakEven("append", "carry", p)) + "</b>. " +
+    (limit > 0 ? "Per turn, a swap already costs more once the system prompt and history pass <b>" + int(limit) + "</b> tokens. " : "") +
+    "Input side only: the answers cost the same in all three plans. Session shape: " + int(p.S) + "-token system prompt, " +
+    int(p.L) + " tokens loaded per search.";
+}
+
+// --------------------------------------------------------- UNDERSTAND
+const P0 = bill();
+let VALUES = {};
+
+function understand() {
+  const N = E.TOOLS.length;
+
+  // step 1
+  const by = {};
+  for (const t of E.TOOLS) (by[t.server] = by[t.server] || []).push(t.json.length);
+  const servers = Object.keys(by).sort((a, b) => sum(by[b]) - sum(by[a]));
+  const sizeRow = (name, a, cls) => ({ cls, cells: [name, a.length, int(sum(a)), "~" + int(E.estTokens(sum(a))),
+    int(sum(a) / a.length), pct(sum(a) / E.TOTAL_CHARS)] });
+  const lens = E.TOOLS.map((t) => t.json.length);
+  table("tSize", ["server", "tools", "characters", "est. tokens", "characters per tool", "share"],
+    servers.slice(0, 6).map((s) => sizeRow(s, by[s])).concat([
+      sizeRow((servers.length - 6) + " other servers", servers.slice(6).flatMap((s) => by[s]), "dim"),
+      sizeRow("all " + servers.length, lens, "here")]));
+  el("sizeNote").innerHTML = "The estimate moves with the divisor: at 3 characters a token the total is about " +
+    int(E.estTokens(E.TOTAL_CHARS, 3)) + ", at 5 it is about " + int(E.estTokens(E.TOTAL_CHARS, 5)) +
+    ". The shortest definition is " + int(Math.min(...lens)) + " characters and the longest " + int(Math.max(...lens)) + ".";
+
+  // step 2
+  const eg = E.REQS.find((r) => r.text.startsWith("Merge pull request 77")), hits = BASE.rank(eg.text);
+  table("tWorked", ["rank", "tool", "score", "score by word", "needed?"], hits.slice(0, 5).map((h, i) => ({
+    cls: eg.need.includes(h.id) ? "here" : "", cells: [i + 1, "<code>" + E.TOOLS[h.id].key + "</code>", h.score.toFixed(2),
+      byWord(h.why), eg.need.includes(h.id) ? '<span class="pill good">yes</span>' : "no"] })), [1, 3]);
+  const at = eg.need.map((id) => hits.findIndex((h) => h.id === id) + 1);
+  el("workedNote").innerHTML = "Request: &ldquo;" + esc(eg.text) + "&rdquo;. It needs " +
+    eg.need.map((id, i) => "<code>" + E.TOOLS[id].key + "</code> (rank " + at[i] + ")").join(" and ") +
+    ". Over all requests that need a tool, k = 5 loads " + LOAD5.tools.toFixed(1) + " definitions and about " +
+    int(E.estTokens(LOAD5.chars)) + " tokens on average, " + pct(LOAD5.chars / E.TOTAL_CHARS) + " of the full set.";
+
+  // step 3
+  const V = [["tool name only", ranker("name", "orig")], ["name + description", BASE], ["full schema", ranker("schema", "orig")]];
+  table("tFields", ["indexed text", "recall@1", "recall@3", "recall@5", "recall@10", "recall@20", "at any k", "no shared word"],
+    V.map(([n, R]) => ({ cls: R === BASE ? "here" : "", cells: [n].concat([1, 3, 5, 10, 20, N].map((k) => pct(E.recallAt(R.rows, k))),
+      [unseen(R.rows) + " of " + PAIRS]) })));
+  el("fieldsNote").innerHTML = "The list holds only tools that scored, so a tool with no shared word counts as missed at every k.";
+
+  // step 4
+  const kc = (k) => (k === null ? never : k), Q = [0.9, 0.95, 0.99];
+  const reach = (R) => R.rows.map((x) => ({ r: x.r, at: x.at.filter((q) => q !== Infinity) }));
+  table("tK", ["indexed text", "ceiling", "all tools: k for 90%", "95%", "99%", "reachable tools: k for 90%", "95%", "99%"],
+    V.concat([["+ everyday sentence (Step 8)", EVERY]]).map(([n, R]) => ({ cls: R === BASE ? "here" : "",
+      cells: [n, pct(E.recallAt(R.rows, N))].concat(Q.map((q) => kc(E.kFor(R.rows, q))), Q.map((q) => kc(E.kFor(reach(R), q)))) })));
+  el("kNote").innerHTML = "The first three k columns ask for a share of every needed tool. The last three ask only about the tools that share at least one word with their request.";
+
+  // step 5
+  table("tMulti", ["request needs", "requests", "recall@3", "complete at 3", "recall@5", "complete at 5", "if finds were independent", "complete at 10"],
+    [["one tool", 1], ["two tools", 2], ["three tools", 3]].map(([n, m]) => {
+      const x = only(BASE.rows, (r) => r.need.length === m), q = E.recallAt(x, 5);
+      return { cells: [n, x.length, pct(E.recallAt(x, 3)), pct(E.allPresentAt(x, 3)), pct(q), pct(E.allPresentAt(x, 5)),
+        pct(Math.pow(q, m)), pct(E.allPresentAt(x, 10))] };
+    }).concat([{ cls: "here", cells: ["all", BASE.rows.length, pct(E.recallAt(BASE.rows, 3)), pct(E.allPresentAt(BASE.rows, 3)),
+      pct(E.recallAt(BASE.rows, 5)), pct(E.allPresentAt(BASE.rows, 5)), "&mdash;", pct(E.allPresentAt(BASE.rows, 10))] }]));
+  const E3 = only(EVERY.rows, (r) => r.need.length === 3), B3 = only(BASE.rows, (r) => r.need.length === 3);
+  el("multiNote").innerHTML = "&ldquo;Complete&rdquo; means every needed tool is loaded. The three-tool row is only " + B3.length +
+    " requests, so one request moves it by " + pct(1 / B3.length) + ". The two metrics can move in opposite directions: with the longer descriptions of Step 8 the three-tool recall@5 goes " +
+    pct(E.recallAt(B3, 5)) + " &rarr; " + pct(E.recallAt(E3, 5)) + " while complete requests go " + pct(E.allPresentAt(B3, 5)) +
+    " &rarr; " + pct(E.allPresentAt(E3, 5)) + ".";
+
+  // step 6
+  table("tStyle", ["single-tool requests", "requests", "recall@1", "recall@3", "recall@5", "recall@10", "no shared word", "recall@5 with everyday sentences"],
+    [["worded like the description", "close"], ["worded the way people talk", "talk"]].map(([n, s]) => {
+      const x = only(BASE.rows, (r) => r.style === s), y = only(EVERY.rows, (r) => r.style === s);
+      return { cells: [n, x.length].concat([1, 3, 5, 10].map((k) => pct(E.recallAt(x, k))), [unseen(x) + " of " + x.length, pct(E.recallAt(y, 5))]) };
+    }));
+  el("styleNote").innerHTML = "Both groups need exactly one tool each, so recall and complete requests are the same number here.";
+
+  // step 7
+  const cs = [["as written, k = 3", BASE, 3], ["as written, k = 5", BASE, 5], ["as written, k = 10", BASE, 10], ["everyday sentences, k = 5", EVERY, 5]]
+    .map(([n, R, k]) => [n, E.causes(R.rank, E.NEEDY, k)]);
+  table("tCause", ["index", "needed tools found", "missed: no shared word", "missed: twins outranked it", "missed: crowded out", "loaded but not needed", "of those, twins"],
+    cs.map(([n, c], i) => ({ cls: i === 1 ? "here" : "", cells: [n, c.found + " of " + c.total, c["no-word"], c.twin, c.crowded, c.loaded - c.needed, c.twinSlots] })));
+  const withTwin = sum(E.NEEDY.map((r) => r.need.filter((id) => E.TOOLS[id].family).length));
+  el("causeNote").innerHTML = withTwin + " of the " + PAIRS + " needed tools have at least one twin on another server, so there was room for this to happen. To see twins side by side, type &ldquo;create an issue about the login page&rdquo; in the Look tab.";
+
+  // step 8
+  const tuned0 = E.tune(null, 5), tuned1 = E.tune(E.EVERYDAY, 5);
+  const bm = (o) => { const ix = E.buildIndex(o); return (t) => E.search(ix, t); };
+  const mix = (extra) => { const ix = E.buildIndex({ extra }), tx = E.trigramIndex(extra); return (t) => E.fuse([E.search(ix, t), E.trigramSearch(tx, t)]); };
+  const all = "everyday sentence on all " + N, tunedName = "BM25, tuned on the read half";
+  const F = [
+    ["as written", "BM25", BASE.rank],
+    ["as written", tunedName, bm(tuned0.cfg)],
+    ["as written", "BM25 + character trigrams", mix(null)],
+    [Object.keys(E.REWRITES).length + " failing tools rewritten", "BM25", ranker("desc", "patched").rank],
+    ["failing requests pasted in (control)", "BM25", bm({ extra: E.pasteMisses(5) })],
+    [all, "BM25", EVERY.rank],
+    [all, tunedName, bm(Object.assign({ extra: E.EVERYDAY }, tuned1.cfg))]
+  ].map(([d, r, rank]) => ({ d, r, dev: E.positions(rank, E.DEV), held: E.positions(rank, E.HELD) }));
+  const flips = (x) => {
+    let g = 0, l = 0;
+    x.held.forEach((q, i) => q.at.forEach((p, j) => { const a = F[0].held[i].at[j] <= 5, b = p <= 5; if (b && !a) g++; if (a && !b) l++; }));
+    return "+" + g + " / &minus;" + l;
+  };
+  table("tFix", ["descriptions", "ranker", "recall@5, read half", "recall@5, held-out half", "tools gained / lost", "complete, held-out half"],
+    F.map((x, i) => ({ cls: i === 5 ? "here" : "", cells: [x.d, x.r, pct(E.recallAt(x.dev, 5)), pct(E.recallAt(x.held, 5)),
+      i ? flips(x) : "&mdash;", pct(E.allPresentAt(x.held, 5))] })), [1]);
+  let heldMiss = 0, heldMissPatched = 0;
+  for (const x of F[0].held) x.r.need.forEach((id, i) => {
+    if (x.at[i] > 5) { heldMiss++; if (E.REWRITES[E.TOOLS[id].key]) heldMissPatched++; }
+  });
+  el("fixNote").innerHTML = "The read half has " + E.DEV.length + " requests and the held-out half " + E.HELD.length + " (" +
+    sum(E.HELD.map((r) => r.need.length)) + " needed tools), split with seed " + E.SEED + ". Of the " + heldMiss +
+    " tools missed in the held-out half, " + heldMissPatched + " were among the " + Object.keys(E.REWRITES).length +
+    " I rewrote. I wrote those rewrites after writing the whole request set, so the pasted control is the cleaner evidence: it uses nothing but the read half. The everyday sentences add " +
+    int(sum(Object.values(E.EVERYDAY).map((s) => s.length + 1))) + " characters. They can live in the index alone and never be sent to the model.";
+
+  // step 9
+  planTable("tSwap", P0, [1, 2, 5, 10, 11, 20, 40], int, "input-token units per session of");
+  el("swapNote").innerHTML = "One unit is the price of one ordinary input token. Assumed: " + int(P0.T) + " tokens for all definitions, " + int(P0.L) +
+    " for the average top 5, a " + int(P0.S) + "-token system prompt, " + int(P0.h) + " tokens added per turn, cached reads at &times;" + P0.read +
+    ", cache writes at &times;" + P0.write + ". The swap plan is not charged for cache writes, since it would never read them back. With no cache discount at all the swap always wins, so this result belongs to the cache, not to retrieval.";
+
+  // step 10
+  const reads = [0.1, 0.25, 0.5];
+  table("tAppend", ["carrying everything becomes cheaper than&hellip;"].concat(reads.map((r) => "cached read &times;" + r)),
+    [["swapping the list each turn", "swap", 1], ["appending, every turn searches", "append", 1],
+     ["appending, one turn in two searches", "append", 0.5], ["appending, one turn in four searches", "append", 0.25]]
+      .map(([n, plan, g]) => ({ cls: g === 0.25 ? "here" : "", cells: [n].concat(reads.map((read) => {
+        const b = E.breakEven(plan, "carry", bill({ g, read })); return b === null ? "never" : "at turn " + int(b); })) })));
+  el("appendNote").innerHTML = "The search tool is taken as " + P0.Q + " tokens and each search call's output as " + P0.out +
+    " units (40 tokens at five times the input price). Every search is charged as if all its results were new, which is the worst case for appending. Cost is one of two reasons to retrieve: the other is that a short list leaves the context free.";
+
+  // step 11
+  const multi = E.NEEDY.filter((r) => r.need.length > 1), mrows = only(BASE.rows, (r) => r.need.length > 1);
+  let load = 0, done = 0;
+  for (const r of multi) { const s = E.clauseLoad(BASE.ix, r.text, 5); load += s.size; if (r.need.every((id) => s.has(id))) done++; }
+  const share = (c) => [c + " of " + multi.length, pct(c / multi.length)];
+  const single = (k) => [E.loadAt(BASE.rank, multi, k).tools.toFixed(1)].concat(share(Math.round(E.allPresentAt(mrows, k) * multi.length)));
+  table("tClause", ["requests that need two or three tools", "definitions loaded", "complete", "share"], [
+    { cells: ["one search, k = 5"].concat(single(5)) },
+    { cls: "here", cells: ["one search per clause, k = 5 each", (load / multi.length).toFixed(1)].concat(share(done)) },
+    { cells: ["one search, k = 10"].concat(single(10)) },
+    { cells: ["one search, no limit on k"].concat(single(N)) }]);
+  el("clauseNote").innerHTML = "Measured. The last row is the ceiling for repeating the same words, and it takes " + single(N)[0] + " definitions to get there.";
+  renderRetry();
+
+  // requests that need no tool (Build, step 4)
+  const none = E.REQS.filter((r) => !r.need.length);
+  table("tNone", ["keep only scores of at least", "no-tool requests that load nothing", "recall@5 on the rest", "complete at 5"], [0, 3, 4, 5, 6, 8].map((c) => {
+    const f = (t) => BASE.rank(t).filter((h) => h.score >= c), rows = E.positions(f, E.NEEDY);
+    return { cells: [c || "no cut-off", none.filter((r) => !f(r.text).length).length + " of " + none.length, pct(E.recallAt(rows, 5)), pct(E.allPresentAt(rows, 5))] };
+  }));
+  el("noneNote").innerHTML = "BM25 scores are not probabilities. The cut-offs that quiet the no-tool requests also drop tools that were needed, so I leave the cut-off out and let the model ignore what it does not use.";
+
+  VALUES = {
+    tools: N, servers: servers.length, reqs: E.REQS.length, needy: E.NEEDY.length, pairs: PAIRS,
+    chars: int(E.TOTAL_CHARS), tok: int(E.estTokens(E.TOTAL_CHARS)), ceil: pct(E.recallAt(BASE.rows, N)),
+    noword: cs[1][1]["no-word"], twin5: cs[1][1].twin, miss5: cs[1][1].total - cs[1][1].found,
+    talk5: pct(E.recallAt(only(BASE.rows, (r) => r.style === "talk"), 5)), patched: Object.keys(E.REWRITES).length,
+    devOrig: pct(E.recallAt(F[0].dev, 5)), heldOrig: pct(E.recallAt(F[0].held, 5)),
+    devPatched: pct(E.recallAt(F[3].dev, 5)), heldPatched: pct(E.recallAt(F[3].held, 5)),
+    heldEveryday: pct(E.recallAt(F[5].held, 5)), heldTuned: pct(E.recallAt(F[1].held, 5)),
+    limit: int(E.swapContextLimit(P0)), beSwap: E.breakEven("swap", "carry", P0), beAppend: E.breakEven("append", "carry", P0),
+    beAppend25: E.breakEven("append", "carry", bill({ g: 0.25 }))
+  };
+  return { F };
+}
+
+function renderRetry() {
+  const s = +el("sS").value / 100, c0 = E.missingCounts(BASE.rows, 5);
+  el("vS").textContent = Math.round(s * 100) + "%";
+  table("tRetry", ["index, k = 5", "requests missing 1 / 2 / 3 tools", "complete, first search", "after 1 retry", "after 2", "after 3"],
+    [["as written", BASE], ["everyday sentences", EVERY]].map(([n, R]) => {
+      const c = E.missingCounts(R.rows, 5);
+      return { cells: [n, c.slice(1).join(" / "), pct(E.afterRetries(c, s, 0))].concat([1, 2, 3].map((q) => pct(E.afterRetries(c, s, q)))) };
+    }));
+  let need = 0;
+  while (E.afterRetries(c0, need / 100, 1) < 0.95) need++;
+  el("retryNote").innerHTML = "The first two number columns are measured. The retry columns <b>assume</b> each missing tool is noticed, searched for in new words and found with the chosen probability, independently each time. Real misses are not independent, so treat them as optimistic. With descriptions as written, one retry would have to succeed <b>" +
+    need + "%</b> of the time to bring complete requests to 95%.";
+}
+
+// -------------------------------------------------------------- BUILD
+{
+  // the functions as they run above, with the shared indentation removed
+  const src = (...f) => f.map((x) => x.toString().replace(/\n {2}/g, "\n")).join("\n\n");
+  el("codeSize").textContent = src(E.estTokens) + "\n\nconst total = tools.reduce((n, t) => n + JSON.stringify(t).length, 0);\n" +
+    "console.log(total, \"characters, roughly\", estTokens(total, 4), \"tokens (estimate)\");";
+  el("codeTokens").textContent = src(E.stem, E.tokens);
+  el("codeIndex").textContent = src(E.buildIndex);
+  el("codeSearch").textContent = src(E.idf, E.search);
+  el("codeMetrics").textContent = src(E.positions, E.recallAt, E.allPresentAt);
+  el("codeCause").textContent = src(E.missCause);
+  el("codeSplit").textContent = src(E.splitHalves, E.pasteMisses);
+  el("codeBill").textContent = src(E.turnCost, E.sessionCost, E.line, E.breakEven);
+  el("codeLoader").textContent = src(E.makeLoader);
+}
+
+el("q").value = "Give Globex their money back for the double charge";
+render();
+
+setTimeout(() => {
+  const U = understand(), stale = [];
+  for (const s of document.querySelectorAll("[data-v]")) {
+    const want = String(VALUES[s.dataset.v]);
+    if (s.textContent !== want) stale.push(s.dataset.v + ": page " + s.textContent + ", engine " + want);
+    s.textContent = want;
+  }
+  selfCheckPanel((t) => checks(t, U.F, stale));
+}, 30);
+
+function checks(t, F, stale) {
+  const style = (R, s) => only(R.rows, (r) => r.style === s), size = (m) => only(BASE.rows, (r) => r.need.length === m);
+
+  // ---- the data
+  t("the corpus has " + E.TOOLS.length + " tools on " + Object.keys(E.SERVERS).length + " servers, all names unique",
+    E.TOOLS.length === 201 && Object.keys(E.SERVERS).length === 16 && E.BY_KEY.size === 201);
+  t("every definition is valid JSON whose required parameters exist", E.TOOLS.every((x) => {
+    const d = JSON.parse(x.json);
+    return d.name && d.description && d.input_schema.required.every((r) => r in d.input_schema.properties);
+  }), int(E.TOTAL_CHARS) + " characters in total");
+  t("all " + E.REQS.length + " requests are distinct and every label names a real tool",
+    new Set(E.REQS.map((r) => r.text)).size === E.REQS.length && E.REQS.every((r) => r.need.every((id) => E.TOOLS[id])),
+    E.NEEDY.length + " need a tool, " + (E.REQS.length - E.NEEDY.length) + " need none");
+  t("the two halves are disjoint, cover every request that needs a tool, and have the same mix of sizes",
+    E.DEV.length + E.HELD.length === E.NEEDY.length && [1, 2, 3].every((m) =>
+      Math.abs(E.DEV.filter((r) => r.need.length === m).length - E.HELD.filter((r) => r.need.length === m).length) <= 1),
+    E.DEV.length + " read, " + E.HELD.length + " held out");
+  t("the same seed gives the same split, and another seed does not", (() => {
+    const f = (s) => [...E.splitHalves(s)].map(String).sort().join();
+    return f(E.SEED) === f(E.SEED) && f(E.SEED) !== f(E.SEED + 1);
+  })());
+  t("only tools missed in the read half were rewritten, and all of them were", (() => {
+    const miss = new Set();
+    for (const x of E.positions(BASE.rank, E.DEV)) x.r.need.forEach((id, i) => { if (x.at[i] > 5) miss.add(E.TOOLS[id].key); });
+    const got = Object.keys(E.REWRITES);
+    return miss.size === got.length && got.every((q) => miss.has(q));
+  })(), Object.keys(E.REWRITES).length + " tools");
+  t("every tool has exactly one everyday sentence",
+    E.TOOLS.every((x) => typeof E.EVERYDAY[x.key] === "string") && Object.keys(E.EVERYDAY).length === E.TOOLS.length);
+  t("every figure written into the text matches the engine", stale.length === 0,
+    stale.join("; ") || Object.keys(VALUES).length + " figures compared");
+
+  // ---- the ranker
+  t("the plural stemmer follows its three rules",
+    [["queries", "query"], ["issues", "issue"], ["status", "status"], ["access", "access"], ["logs", "log"], ["yes", "yes"]].every(([a, b]) => E.stem(a) === b));
+  t("create_issue is indexed as two words", E.tokens("create_issue").join() === "create,issue");
+  t("BM25 by hand, for a word that occurs once in one tool", (() => {
+    const [word, post] = [...BASE.ix.postings].find(([, p]) => p.length === 1 && p[0][1] === 1), id = post[0][0];
+    const want = Math.log(1 + (E.TOOLS.length - 0.5) / 1.5) * 2.2 / (1 + 1.2 * (0.25 + 0.75 * BASE.ix.len[id] / BASE.ix.avg));
+    const got = E.search(BASE.ix, word);
+    return got.length === 1 && got[0].id === id && Math.abs(got[0].score - want) < 1e-12;
+  })());
+  t("the word scores shown in the table add up to the total",
+    E.REQS.every((r) => BASE.rank(r.text).every((h) => Math.abs(h.score - sum(h.why.map((w) => w[1]))) < 1e-9)));
+  t("results are sorted and no tool is listed with a zero score",
+    E.REQS.every((r) => BASE.rank(r.text).every((h, i, a) => h.score > 0 && (!i || a[i - 1].score >= h.score))));
+  t("a request with no known word loads nothing", E.search(BASE.ix, "zzz qqq").length === 0);
+
+  // ---- the metrics
+  t("recall and complete requests never fall as k grows", [BASE, EVERY].every((R) => {
+    for (let k = 2; k <= 201; k++)
+      if (E.recallAt(R.rows, k) < E.recallAt(R.rows, k - 1) || E.allPresentAt(R.rows, k) < E.allPresentAt(R.rows, k - 1)) return false;
+    return true;
+  }));
+  t("for one-tool requests the two metrics are the same number",
+    [1, 3, 5, 10].every((k) => Math.abs(E.recallAt(size(1), k) - E.allPresentAt(size(1), k)) < 1e-12));
+  t("for requests that need several tools, complete is lower than recall",
+    [2, 3].every((m) => E.allPresentAt(size(m), 5) < E.recallAt(size(m), 5)));
+  t("REVERSED: I expected some k to give 90% recall, and none does with any index here",
+    [ranker("name", "orig"), BASE, ranker("schema", "orig"), EVERY].every((R) => E.kFor(R.rows, 0.9) === null),
+    "highest ceiling " + pct(E.recallAt(EVERY.rows, 201)));
+  t("requests worded like the descriptions are all found at k = 3", E.recallAt(style(BASE, "close"), 3) === 1);
+  t("requests worded the way people talk are under 15% at k = 5", E.recallAt(style(BASE, "talk"), 5) < 0.15, pct(E.recallAt(style(BASE, "talk"), 5)));
+  t("REVERSED: I expected twins to cause misses, and removing them repairs none at k = 5", E.causes(BASE.rank, E.NEEDY, 5).twin === 0);
+  t("every miss has exactly one cause", [1, 3, 5, 10].every((k) => {
+    const c = E.causes(EVERY.rank, E.NEEDY, k);
+    return c.found + c["no-word"] + c.twin + c.crowded === c.total;
+  }));
+
+  // ---- descriptions against rankers
+  const d = (i) => E.recallAt(F[i].dev, 5), h = (i) => E.recallAt(F[i].held, 5);
+  t("rewriting the tools that failed gains over 40 points on the half I read", d(3) - d(0) > 0.4, pct(d(0)) + " to " + pct(d(3)));
+  t("and under 3 points on the half I did not", h(3) - h(0) < 0.03, pct(h(0)) + " to " + pct(h(3)));
+  t("pasting the failing requests in, with no judgement, scores as well on the read half", d(4) >= d(3), pct(d(4)) + " read, " + pct(h(4)) + " held out");
+  t("an everyday sentence on every tool beats tuning the ranker on the held-out half", h(5) > h(1) + 0.1, pct(h(5)) + " against " + pct(h(1)));
+  t("tuning on top of the everyday sentences does not help the held-out half", h(6) <= h(5), pct(h(6)) + " against " + pct(h(5)));
+
+  // ---- the bill
+  t("the break-even root agrees with adding up the turns, over a grid of prices", (() => {
+    for (const read of [0.05, 0.1, 0.3, 0.6, 0.9]) for (const write of [1, 1.25, 2]) for (const q of [100, 600, 3000])
+      for (const g of [0.1, 0.5, 1]) for (const plan of ["swap", "append"]) {
+        const p = bill({ read, write, h: q, g }), n = E.breakEven(plan, "carry", p);
+        let a = 0, b = 0, first = null;
+        for (let i = 1; i <= 3000 && first === null; i++) {
+          a += E.turnCost(plan, p, i); b += E.turnCost("carry", p, i);
+          if (a >= b - 1e-6) first = i;
+        }
+        if (first !== null ? first !== n : n !== null && n <= 3000) return false;
+      }
+    return true;
+  })(), "270 settings");
+  t("with no cache discount, swapping is never dearer than carrying everything", E.breakEven("swap", "carry", bill({ read: 1, write: 1 })) === null);
+  t("at the context limit a swapped turn and a carried turn cost the same", (() => {
+    const p = bill(), i = (E.swapContextLimit(p) - p.S) / p.h + 1;
+    return Math.abs((p.L + p.S + i * p.h) - (p.read * (p.T + p.S + (i - 1) * p.h) + p.write * p.h)) < 1e-6;
+  })());
+  t("the loader never returns the same definition twice", (() => {
+    const L = E.makeLoader(BASE.ix, 5), got = [];
+    for (const r of E.REQS) for (const x of L.find(r.text)) got.push(x.id);
+    return got.length === new Set(got).size && got.length === L.loaded.size;
+  })());
+
+  // ---- searching again
+  const c = E.missingCounts(BASE.rows, 5);
+  t("retry model: no success changes nothing, certain success completes everything",
+    Math.abs(E.afterRetries(c, 0, 3) - E.allPresentAt(BASE.rows, 5)) < 1e-12 && Math.abs(E.afterRetries(c, 1, 1) - 1) < 1e-12);
+  t("retry model: more tries never hurt",
+    [0.2, 0.5, 0.8].every((s) => E.afterRetries(c, s, 1) < E.afterRetries(c, s, 2) && E.afterRetries(c, s, 2) < E.afterRetries(c, s, 3)));
+}
+</script>
+</body>
+</html>
