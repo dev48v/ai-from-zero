@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AIFromZero &middot; Day 85 &mdash; AI text detectors and who gets accused</title>
+<style>
+  :root { --ink:#0f172a; --sub:#475569; --line:#e2e8f0; --bg:#f8fafc; --accent:#0369a1; --s1:#257de0; --s2:#f47230; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Inter",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1152px; margin:0 auto; padding:16px; }
+  @media (min-width:768px){ .wrap { padding:24px; } }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  @media (max-width:767px){ header { position:static; } }
+  .kicker { font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--accent); margin:0 0 8px; }
+  h1 { font-size:19px; line-height:1.5; font-weight:900; margin:0 0 12px; }
+  @media (min-width:768px){ h1 { font-size:22px; } }
+  h2 { font-size:24px; font-weight:900; margin:0 0 8px; }
+  h3 { font-size:19px; font-weight:800; margin:20px 0 6px; }
+  p { line-height:1.6; margin:0 0 12px; }
+  a { color:var(--accent); }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:600; padding:8px 20px; border:0; border-radius:8px; background:#f1f5f9; cursor:pointer; }
+  .tabs button.tab-active { background:#0f172a; color:#fff; }
+  .hidden { display:none; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.12); padding:20px; min-width:0; }
+  .stack > * + * { margin-top:20px; }
+  .grid2 { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .grid2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .lbl { font-size:12px; font-weight:800; letter-spacing:.1em; color:#64748b; margin:0 0 8px; }
+  .note { font-size:12.5px; color:#475569; margin:8px 0 0; line-height:1.55; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:11.5px; overflow-x:auto; line-height:1.4; margin:0; white-space:pre; }
+  code { background:#f1f5f9; padding:1px 4px; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+  .tblwrap { overflow-x:auto; }
+  table.num { border-collapse:collapse; width:100%; min-width:560px; }
+  table.num.tight { min-width:430px; }
+  #tPara, #tBase, #tZero { min-width:680px; }
+  table.num td, table.num th { padding:4px 9px; font-variant-numeric:tabular-nums; }
+  table.num th { font-size:11px; letter-spacing:.05em; color:#64748b; text-align:right; font-weight:700; vertical-align:bottom; }
+  table.num th:first-child, table.num td:first-child { text-align:left; }
+  table.num td { text-align:right; font-size:12.5px; border-top:1px solid var(--line); }
+  table.num td.l, table.num th.l { text-align:left; }
+  table.num td code { white-space:nowrap; }
+  tr.here td { background:#f0fdfa; font-weight:700; }
+  tr.dim td { color:#94a3b8; }
+  tr.cut td { border-top:2px dashed #94a3b8; }
+  .pill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800; white-space:nowrap; }
+  .pill.good { background:#dcfce7; color:#166534; }
+  .pill.bad { background:#fee2e2; color:#991b1b; }
+  .pill.flat { background:#f1f5f9; color:#475569; }
+  .ok { color:#166534; font-weight:800; }
+  .warn { color:#991b1b; font-weight:800; }
+  #selftest div { display:grid; grid-template-columns:52px minmax(0,1fr); gap:8px; font-size:12.5px; padding:3px 0; border-top:1px solid var(--line); align-items:start; }
+  #selftest div span.m { grid-column:2; font-size:11.5px; color:#64748b; }
+  .ctl { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 10px; }
+  .ctl input[type=range] { flex:1; min-width:90px; }
+  .ctl input[type=number], .ctl select, .ctl input[type=text] { font:inherit; font-size:14px; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--ink); min-width:0; }
+  .ctl input[type=text] { flex:1 1 320px; width:100%; }
+  .ctl select { max-width:100%; }
+  .ctl .lbl { margin:0; min-width:166px; }
+  .ctl .v { font-variant-numeric:tabular-nums; font-weight:800; min-width:88px; text-align:right; font-size:13px; }
+  .kpis { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:4px 0 12px; }
+  @media (min-width:768px){ .kpis { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .kpi { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 12px; min-width:0; }
+  .kpi b { display:block; font-size:20px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:11.5px; color:#475569; line-height:1.35; display:block; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:#475569; margin:0 0 6px; }
+  .chart { position:relative; }
+  .chart svg { display:block; width:100%; height:auto; touch-action:pan-y; }
+  .tip { position:absolute; pointer-events:none; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 2px 8px rgba(15,23,42,.16); padding:7px 10px; font-size:12px; color:#475569; display:none; white-space:nowrap; }
+  .tip b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  ul.plain { margin:0; padding-left:20px; line-height:1.6; }
+  footer { border-top:1px solid var(--line); margin-top:28px; padding:18px 0 40px; font-size:13px; color:#475569; }
+  .lookgrid { display:grid; gap:8px 28px; grid-template-columns:minmax(0,1fr); margin-bottom:14px; }
+  @media (min-width:900px){ .lookgrid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .btn { font:inherit; font-size:13px; font-weight:700; padding:8px 14px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--ink); cursor:pointer; }
+  .btn:hover { background:#f1f5f9; }
+  .legend { gap:6px 16px; }
+  .who { display:inline-flex; align-items:center; gap:5px; }
+  .who svg { width:20px; height:20px; }
+  .who b { color:var(--ink); }
+  #people { display:grid; gap:4px; grid-template-columns:repeat(auto-fill,minmax(var(--cell),1fr)); }
+  #people.big { --cell:44px; }
+  #people.mid { --cell:32px; }
+  #people.tiny { --cell:24px; gap:3px; }
+  #people .p { display:grid; place-items:center; border-radius:8px; padding:3px 2px 2px; background:#f8fafc; border:1px solid transparent; }
+  #people .p svg { width:100%; max-width:34px; height:auto; display:block; }
+  #people .wrong { background:#fee2e2; border-color:#c62828; }
+  #people .caught { background:#e6f0fd; }
+  sup { line-height:0; }
+  .chart text { font-size:11px; }
+  @media (max-width:600px){
+    .ctl .lbl { flex:1 1 auto; }
+    .ctl .v { flex:0 0 auto; }
+    .ctl input[type=range] { order:3; flex:1 1 100%; }
+    .ctl select { flex:1 1 100%; }
+    .chart text { font-size:15px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">AIFROMZERO &middot; DAY 85</p>
+    <h1>
+      AI text detectors &mdash; how a tool that is right 99% of the time can
+      accuse almost as many honest writers as AI users.
+    </h1>
+    <div class="tabs">
+      <button id="tabLook" class="tab-active" onclick="showTab('look')">Look</button>
+      <button id="tabUnd" onclick="showTab('und')">Understand</button>
+      <button id="tabBuild" onclick="showTab('build')">Build</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="look" class="stack">
+  <div class="card">
+    <h2>Set the detector, set the class, see who gets accused</h2>
+    <p>
+      <b>The class, the rates and the score curves here are invented, and you choose them. No
+      detector runs on this page and no text is read.</b> Every essay is checked. A student who
+      uses AI does it every time, and an honest student never does. The people show one year drawn at
+      random, starting with seed 85.
+    </p>
+    <div class="lookgrid">
+      <div>
+        <div class="ctl"><span class="lbl">SHARE OF AI TEXT</span><input type="range" id="sShare" min="0" max="100" step="1" value="10" aria-label="Share of AI text" oninput="render()" /><span class="v" id="vShare"></span></div>
+        <div class="ctl"><span class="lbl">AI TEXT FLAGGED</span><input type="range" id="sTpr" min="0" max="100" step="0.1" value="99" aria-label="True positive rate" oninput="render()" /><span class="v" id="vTpr"></span></div>
+        <div class="ctl"><span class="lbl">HUMAN TEXT FLAGGED</span><input type="range" id="sFpr" min="0" max="20" step="0.1" value="1" aria-label="False positive rate" oninput="render()" /><span class="v" id="vFpr"></span></div>
+        <div class="ctl"><span class="lbl">CLASS SIZE</span><input type="range" id="sSize" min="5" max="200" step="1" value="30" aria-label="Class size" oninput="render()" /><span class="v" id="vSize"></span></div>
+        <div class="ctl"><span class="lbl">ESSAYS EACH</span><input type="range" id="sEss" min="1" max="60" step="1" value="10" aria-label="Essays per student" oninput="render()" /><span class="v" id="vEss"></span></div>
+        <div class="ctl">
+          <span class="lbl">SECOND DETECTOR</span>
+          <select id="sRule" aria-label="Second detector" onchange="render()">
+            <option value="one" selected>none</option>
+            <option value="both">flag only if both agree</option>
+            <option value="either">flag if either one does</option>
+          </select>
+        </div>
+        <div id="second" class="hidden">
+          <div class="ctl"><span class="lbl">2ND: AI FLAGGED</span><input type="range" id="sTpr2" min="0" max="100" step="0.1" value="99" aria-label="Second detector, true positive rate" oninput="render()" /><span class="v" id="vTpr2"></span></div>
+          <div class="ctl"><span class="lbl">2ND: HUMAN FLAGGED</span><input type="range" id="sFpr2" min="0" max="20" step="0.1" value="1" aria-label="Second detector, false positive rate" oninput="render()" /><span class="v" id="vFpr2"></span></div>
+          <div class="ctl"><span class="lbl">CORRELATION</span><input type="range" id="sCorr" min="0" max="1" step="0.05" value="0.5" aria-label="Correlation between the two detectors" oninput="render()" /><span class="v" id="vCorr"></span></div>
+          <p class="note" id="pairNote" style="margin:0 0 10px"></p>
+        </div>
+      </div>
+      <div>
+        <div class="legend" id="peopleKey"></div>
+        <div id="people" role="img"></div>
+        <div class="ctl" style="margin:10px 0 0">
+          <button class="btn" onclick="drawAgain()">Draw another year</button>
+          <span class="note" id="drawNote" style="margin:0;flex:1 1 200px"></span>
+        </div>
+      </div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <p class="note" id="lookNote"></p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Somebody chose where the line goes</h2>
+      <p class="note" style="margin:0 0 8px">
+        An invented detector: it cuts a text into 20 pieces and the score is how many look like AI.
+        Texts at or above the line are flagged.
+      </p>
+      <div class="ctl"><span class="lbl">LINE AT</span><input type="range" id="sLine" min="1" max="20" step="1" value="10" aria-label="Line" oninput="renderScore()" /><span class="v" id="vLine"></span></div>
+      <div class="ctl"><span class="lbl">AI TEXT REWRITTEN</span><input type="range" id="sRew" min="0" max="100" step="5" value="0" aria-label="Amount of rewriting" oninput="renderScore()" /><span class="v" id="vRew"></span></div>
+      <div class="chart" id="cScore"><svg viewBox="0 0 480 270" role="img" aria-label="Score curves for human and AI texts with the line"></svg><div class="tip"></div></div>
+      <p class="note" id="scoreNote"></p>
+      <div class="ctl" style="margin:10px 0 0"><button class="btn" onclick="useScoreRates()">Use these two rates in the class above</button></div>
+    </div>
+    <div class="card">
+      <h2>How many honest students get flagged</h2>
+      <p class="note" style="margin:0 0 8px" id="spreadSub"></p>
+      <div class="chart" id="cSpread"><svg viewBox="0 0 480 250" role="img" aria-label="Chance of each number of wrongly flagged students"></svg><div class="tip"></div></div>
+      <div class="tblwrap" style="margin-top:8px"><table class="num tight" id="tSpread"></table></div>
+      <p class="note" id="spreadNote"></p>
+    </div>
+  </div>
+</section>
+
+<section id="und" class="stack hidden">
+
+  <div class="card">
+    <p style="margin:0">
+      The examples below are invented and worked out by formula, so you can redo any of
+      them on paper. Numbers that come from a real study are marked with a link to it. I
+      did not test any detector, and nothing here says how good a tool on sale today is.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 1 &mdash; A detector gives a score, and a person draws the line</h3>
+    <p>
+      An AI text detector does not know who wrote something. It gives a score for how
+      much the text looks like machine writing. Somebody then picks a line, and every
+      text at or above it is called AI. To make this visible I invented a detector that
+      cuts a text into 20 pieces and counts how many look like AI: a piece by a person
+      does so 1 time in 4, a piece by AI 3 times in 4. The two groups overlap, so no
+      line separates them. Move it down and you catch more AI and accuse more people.
+      Move it up and both numbers fall.
+    </p>
+    <div class="tblwrap"><table class="num tight" id="tLine"></table></div>
+    <p class="note">
+      This is not <a href="day46-ai-watermarking.html">Day 46</a>: a watermark works because the
+      generator cooperates and leaves a hidden mark, while a detector has only the finished text
+      and must judge how it looks.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 2 &mdash; Two rates, and one word that hides them</h3>
+    <p>
+      A detector can be wrong in two ways, so it needs two numbers. The <b>true positive
+      rate</b> is the share of AI texts it flags. The <b>false positive rate</b> is the
+      share of human texts it flags, and it is the only one that matters to an honest
+      writer. "Accuracy" mixes the two in whatever proportion the test had. OpenAI
+      published such a pair for its own classifier in January 2023: it flagged 26% of
+      the AI-written texts and 9% of the human-written ones in its challenge set. In a
+      pile where one text in ten is AI, that is <span data-v="oaAcc">84.5%</span> accurate, and a tool that
+      never flags anything would be 90.0% accurate.
+    </p>
+    <div class="tblwrap"><table class="num" id="tRates"></table></div>
+    <p class="note">
+      Source: <a href="https://openai.com/index/new-ai-classifier-for-indicating-ai-written-text/" rel="noopener">OpenAI,
+      New AI classifier for indicating AI-written text</a>. The page now opens with: "As of July 20, 2023, the AI
+      classifier is no longer available due to its low rate of accuracy." The accuracy and "flag is right" columns are my
+      arithmetic on its two rates.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 3 &mdash; "99% accurate" does not mean "99% likely to be AI"</h3>
+    <p>
+      Take a detector that is right on 99 of every 100 AI texts and on 99 of every 100
+      human texts. Give it 10,000 essays, of which 100 are AI. It catches 99 of them.
+      The other 9,900 are honest, and 1% of 9,900 is also 99. So 198 essays are flagged
+      and <span data-v="ppv1">50.0%</span> of them were written by a person. The detector is the same in every
+      row of the table. Only the pile changed, and how much of the pile is AI is exactly
+      what a school does not know.
+    </p>
+    <div class="tblwrap"><table class="num" id="tBase"></table></div>
+    <p class="note">
+      A flag is evidence, and here it is strong evidence: it multiplies the odds by 99. It
+      cannot tell you the odds you started from. With one AI text for every 99 honest ones,
+      99 times "1 to 99" is even.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 4 &mdash; The same honest student is checked again and again</h3>
+    <p>
+      A 1% risk sounds small because it is the risk for one essay. A student hands in
+      many. The chance of getting through ten essays without a false flag is 0.99
+      multiplied by itself ten times, which is <span data-v="clean10">90.4%</span>. So the chance of at least one
+      false flag is <span data-v="rep10">9.6%</span> after ten essays and <span data-v="rep40">33.1%</span> after forty. If every flag is
+      treated as an accusation, that is about one honest student in three accused, by a
+      detector that wrongly flags one text in a hundred.
+    </p>
+    <div class="tblwrap"><table class="num tight" id="tRepeat"></table></div>
+    <p class="note">
+      This treats every essay as a fresh, independent check at the same rate. If the detector's mistakes
+      follow a person's way of writing, fewer people are hit and the same people are hit repeatedly. That is Step 8.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 5 &mdash; At the end of the year, read the list of names</h3>
+    <p>
+      Take a class of 30 where 3 students always use AI and 27 never do. After one essay
+      each, the list of flagged names holds 2.97 AI users and 0.27 honest students on
+      average. The AI users are all on it after an essay or two, and nobody can be added
+      twice. The honest ones keep arriving. After ten essays the list holds <span data-v="right10">3.00</span>
+      AI users and <span data-v="wrong10">2.58</span> honest students, so <span data-v="wrongShare">46.3%</span> of the names are wrong.
+      In <span data-v="any10">93.4%</span> of such classes at least one honest student is on it. Checking
+      more did not sharpen the list. It filled it with honest people.
+    </p>
+    <div class="tblwrap"><table class="num" id="tYear"></table></div>
+    <p class="note" id="yearNote"></p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 6 &mdash; It is easy to look perfect in a small test</h3>
+    <p>
+      "No false alarms in our tests" means little until you know how many human texts were
+      tested. If the real false positive rate is p, the chance that n human texts all pass
+      is (1 &minus; p)<sup>n</sup>. A detector that wrongly flags 5% of people passes a test of 20 human
+      texts without one mistake <span data-v="pass20">35.8%</span> of the time. So turn the question round: which
+      rates would still give a clean result at least 5% of the time? Every rate up to
+      1 &minus; 0.05<sup>1/n</sup>. The natural logarithm of 0.05 is &minus;2.996, so that limit is very close to
+      <b>3/n</b>. At this usual 95% level, a clean test needs <span data-v="need1">299</span> human texts before it rules out
+      a 1% rate, and <span data-v="need01">2,995</span> before it rules out 0.1%.
+    </p>
+    <div class="tblwrap"><table class="num" id="tZero"></table></div>
+    <div class="ctl" style="margin-top:14px">
+      <span class="lbl">HUMAN TEXTS TESTED</span>
+      <input type="number" id="zN" min="1" max="20000" step="1" value="100" style="width:100px" aria-label="Human texts tested" oninput="renderZero()" />
+      <span class="lbl" style="min-width:0">WRONGLY FLAGGED</span>
+      <input type="number" id="zK" min="0" max="20000" step="1" value="0" style="width:90px" aria-label="Wrongly flagged in the test" oninput="renderZero()" />
+    </div>
+    <p class="note" id="zeroNote"></p>
+    <p class="note">
+      The limit only holds for texts like the ones tested. A clean test on newspaper articles says nothing about
+      16-year-olds writing in their second language. Medicine has asked the same question about counts of zero:
+      <a href="https://doi.org/10.1001/jama.1983.03330370053031" rel="noopener">Hanley and Lippman-Hand, "If nothing goes
+      wrong, is everything all right?", JAMA 1983</a>.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 7 &mdash; A second detector helps only as far as its mistakes are different</h3>
+    <p>
+      A common repair is to ask a second detector and act only when both agree. If their
+      mistakes were independent this would be excellent: 1% of 1% is 0.01%, a hundred
+      times fewer false flags. But a plain, predictable essay can fool both for the same
+      reason. <b>Correlation</b> says how far their mistakes go together, from 0 for
+      independent to 1 for the same mistakes. At 0.5, both flag an honest text <span data-v="pair50">0.505%</span>
+      of the time, which is only <span data-v="pairGain">1.98</span> times better than one detector alone. A
+      handy way to read it: with small, equal rates, the correlation is roughly the
+      chance that the second tool repeats the first one's mistake.
+    </p>
+    <div class="tblwrap"><table class="num" id="tPair"></table></div>
+    <p class="note">
+      <b>A real case.</b> <a href="https://arxiv.org/abs/2304.02819" rel="noopener">Liang et al. (2023)</a> ran seven detectors over
+      91 human-written TOEFL essays. The average false positive rate was 61.22%, and 18 of the 91 essays (19.78%) were flagged by all
+      seven. My arithmetic: if seven detectors with that average made their mistakes independently, all of them would flag at most
+      0.6122<sup>7</sup> = <span data-v="indep7">3.2%</span> of the essays, about <span data-v="indepN">2.9</span> of 91. They were failing on the same essays, so seven
+      votes were worth far fewer than seven.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 8 &mdash; A low average can hide a high rate for one group</h3>
+    <p>
+      An average is a mixture. Take 100 honest students and a false positive rate that is
+      exactly 1% on average. Suppose 10 of them write in a way that gets flagged 6% of the
+      time. Then the other 90 are flagged <span data-v="others">0.444%</span> of the time, and the average is still
+      1%. After ten essays the risk is <span data-v="grp10">46.1%</span> inside the group and <span data-v="oth10">4.4%</span> outside it.
+      A tenth of the writers supply <span data-v="grpShare">54.1%</span> of the wrongly accused. The published
+      average is correct, and it tells those ten students nothing about their own risk.
+    </p>
+    <div class="ctl">
+      <span class="lbl">RATE IN THE GROUP</span>
+      <input type="range" id="sGroup" min="1" max="10" step="0.5" value="6" aria-label="False positive rate in the group" oninput="renderGroup()" />
+      <span class="v" id="vGroup"></span>
+    </div>
+    <div class="tblwrap"><table class="num" id="tGroup"></table></div>
+    <p class="note">
+      <b>A real case.</b> In the same <a href="https://arxiv.org/abs/2304.02819" rel="noopener">study</a> the average false positive
+      rate was 61.22% on the TOEFL essays, written by non-native English writers, and 5.19% on essays by US 8th-grade
+      students. Those were seven detectors as they were in March 2023, on 91 and 88 essays from two different sources. It shows that a
+      gap this large can happen. It is not the rate of any tool you can buy today.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 9 &mdash; Rewriting protects the person who used AI, not the person accused</h3>
+    <p>
+      Anything that lowers the score helps whoever used AI. In the invented detector I
+      model rewriting as moving each AI piece part of the way to the human rate. Half way
+      is enough to drop the share caught from <span data-v="tpr0">99.6%</span> to <span data-v="tprHalf">58.8%</span>. The false positive
+      rate stays at <span data-v="fprLine">1.4%</span>, because the honest essays did not change. To catch 90% of the
+      rewritten texts again the line has to fall from 10 to <span data-v="lineHalf">7</span>, and then
+      <span data-v="fprHalf">21.4%</span> of human texts are flagged. The careful user gets away, and the attempt
+      to stop that lands on honest writers.
+    </p>
+    <div class="tblwrap"><table class="num" id="tPara"></table></div>
+    <p class="note">
+      <b>A real case.</b> <a href="https://arxiv.org/abs/2303.13408" rel="noopener">Krishna et al. (2023)</a> built a paraphrasing
+      model and report that it "drops detection accuracy of DetectGPT from 70.3% to 4.6% (at a constant false positive
+      rate of 1%)". I read that accuracy as the share of AI text caught. If one text in ten is AI, a flag then goes from
+      being right <span data-v="dip0">88.7%</span> of the time to <span data-v="dip1">33.8%</span>.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 10 &mdash; Waiting for a second flag protects the average student</h3>
+    <p>
+      Another repair is to do nothing until a student has been flagged twice. For a writer
+      at the average 1% rate it works well: the risk in ten essays falls from <span data-v="rep10">9.6%</span> to
+      <span data-v="two1">0.43%</span>, which is <span data-v="gain1">22</span> times lower. For a writer in the 6% group it falls from
+      <span data-v="grp10">46.1%</span> to <span data-v="two6">11.8%</span>, only <span data-v="gain6">3.9</span> times lower. So the rule is worth having, and it is
+      weakest for the people who need it most. If a detector reads somebody's style as
+      machine writing, the second flag is not a second witness. It is the same witness
+      saying the same thing again.
+    </p>
+    <div class="tblwrap"><table class="num" id="tStrikes"></table></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 11 &mdash; A flag is a reason to talk, never proof</h3>
+    <p>
+      None of this makes a detector useless. In Step 3 a flag multiplied the odds by 99,
+      and that is worth a question. It is not worth a penalty, because the number that
+      would turn it into proof is one nobody has. OpenAI said of its own tool that it
+      "should not be used as a primary decision-making tool". This is the process I would
+      want if the name on the list were mine. It is advice, not a result.
+    </p>
+    <ul class="plain">
+      <li><b>Before the first check,</b> write down the line, the false positive rate, how many human texts it was measured on, and whether they were written by people like your students.</li>
+      <li><b>Test it on your own students</b> with work written in the room. A clean run on 30 essays still allows a rate of <span data-v="z30">9.5%</span>.</li>
+      <li><b>Talk first.</b> Ask how the text was made. Look at drafts, notes and version history. Let the writer explain an argument from it.</li>
+      <li><b>No penalty from a score,</b> not from two detectors agreeing, and not from a second flag on the same person.</li>
+      <li><b>Somebody else decides,</b> and the student hears the error rate and can answer before that.</li>
+      <li><b>Keep count of the flags that turned out wrong,</b> and look at who they fell on. If a cleared student stays on a list, the list is wrong.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">What this page does not cover</h3>
+    <ul class="plain">
+      <li>How good any detector is. I ran none. The two rates have to come from a test you can read.</li>
+      <li>How much text around you is AI. Every "chance the flag is right" here depends on it, and I let you choose it because I do not know it.</li>
+      <li>Students who use AI for some essays, or for part of one. The class model is all or nothing.</li>
+      <li>Watermarks, edit logs and other evidence about how a text was made, which work in a different way.</li>
+      <li>Law and school rules. They differ, and they come before anything on this page.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="build" class="stack hidden">
+  <div class="card">
+    <h3 style="margin-top:0">Step 1 &mdash; Count whole texts before you touch a percentage</h3>
+    <p>Split the pile by who wrote it, then by what the detector said. Every other number on this page starts from these four counts. When nothing is flagged there is no answer to give, so the function returns null and not zero.</p>
+    <pre id="codeCounts"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 2 &mdash; One writer, many texts</h3>
+    <p>"At least once" is easiest from the other side: one minus the chance of never. For two or more flags, take the chances of zero and one away from 1. The binomial is built with logarithms so that 20,000 texts do not overflow.</p>
+    <pre id="codeRepeat"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 3 &mdash; A class for a year</h3>
+    <p>Honest students and AI users each have a risk of being on the list. Multiply by how many there are and compare. The share of wrong names is a ratio of two averages, which is what you would find over many such classes, not a promise about one.</p>
+    <pre id="codeYear"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 4 &mdash; What a clean test still allows</h3>
+    <p>With no failures the limit has a closed form. With one or more there is none as short, so I search for it by halving. This is the exact one-sided 95% limit. It reads the test result backwards, and it does not need the 3/n shortcut.</p>
+    <pre id="codeZero"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 5 &mdash; Two detectors in one table</h3>
+    <p>Two rates and a correlation fix all four cells. Check the range first: detectors with different rates cannot have correlation 1, because the one with more flags must flag some texts alone. Outside the range a cell would be negative, so the request is moved to the nearest possible value and the page says so.</p>
+    <pre id="codePair"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 6 &mdash; Take the average apart</h3>
+    <p>Fix the average, set the group, and solve for everybody else. If the group alone would push the average past what was published, the answer is null, which means the two claims cannot both be true.</p>
+    <pre id="codeGroup"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 7 &mdash; The invented score, the line and the rewriting</h3>
+    <p>A score is a count of pieces out of 20, so each curve is a binomial and each rate is the part of the curve at or above the line. Replace <code>scoreCurve</code> with a histogram of real scores and the rest works as it is.</p>
+    <pre id="codeScore"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 8 &mdash; Draw one class, with a seed</h3>
+    <p>People are easier to read than decimals, so the Look tab draws one year at random. The seed makes it repeatable. It is there for looking at only: no figure in the text or the tables comes from it, and the self-check compares 4,000 drawn years with the formula.</p>
+    <pre id="codeDraw"></pre>
+  </div>
+  <div class="card">
+    <h2>Self-check</h2>
+    <p class="note" style="margin:0 0 10px">
+      Running in your browser now, against the same engine as the tables above.
+    </p>
+    <div id="selftest"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="padding-top:0;padding-bottom:0">
+    <p style="margin:0">
+      AIFromZero &middot; Day 85 &middot; AI text detectors and who gets accused.
+      Invented rates and an invented class, fixed seed. No detector runs on this page.
+      Related: <a href="day46-ai-watermarking.html">watermarking</a>,
+      <a href="day76-human-oversight.html">human oversight</a>,
+      <a href="day80-citation-verification.html">citation checking</a>.
+    </p>
+  </div>
+</footer>
+</div>
+
+<script>
+// ===== ENGINE:BEGIN =====
+// ======================================================================
+// AI TEXT DETECTORS - who gets accused.
+//
+// Pure arithmetic on numbers the reader picks: the share of AI text, the
+// true and false positive rates, the class. Every probability is worked
+// out by formula. The score curves are INVENTED. The only randomness is
+// one seeded draw of a class, used to show people instead of percentages.
+// No detector is run here and no text is read.
+// ======================================================================
+const ENGINE = (() => {
+  const SEED = 85;
+  const PIECES = 20;        // the invented detector cuts a text into 20 pieces
+  const HUMAN_P = 0.25;     // INVENTED: a human piece looks like AI 1 time in 4
+  const AI_P = 0.75;        // INVENTED: an AI piece looks like AI 3 times in 4
+
+  // --------------------------------------------------- one flag, many texts
+  // Whole texts, sorted by who wrote them and what the detector said.
+  function counts(texts, share, tpr, fpr) {
+    const ai = texts * share, human = texts - ai;
+    return { ai, human, caught: ai * tpr, missed: ai * (1 - tpr), wrong: human * fpr, cleared: human * (1 - fpr) };
+  }
+
+  // Of the flagged texts, how many are really AI? null when nothing is flagged.
+  function flagIsRight(share, tpr, fpr) {
+    const right = share * tpr, wrong = (1 - share) * fpr;
+    return right + wrong === 0 ? null : right / (right + wrong);
+  }
+
+  function accuracy(share, tpr, fpr) {
+    return share * tpr + (1 - share) * (1 - fpr);
+  }
+
+  // --------------------------------------------------- one writer, many texts
+  // Chance of each possible number of hits in n independent tries.
+  function binomial(n, p) {
+    const out = new Array(n + 1).fill(0);
+    if (p === 0 || p === 1) { out[p * n] = 1; return out; }
+    let logC = 0;
+    for (let k = 0; k <= n; k++) {
+      out[k] = Math.exp(logC + k * Math.log(p) + (n - k) * Math.log1p(-p));
+      logC += Math.log((n - k) / (k + 1));
+    }
+    return out;
+  }
+
+  // Chance that a writer is flagged `times` times or more in m essays.
+  function flaggedAtLeast(times, rate, m) {
+    if (times === 1) return 1 - Math.pow(1 - rate, m);
+    return Math.max(0, 1 - binomial(m, rate).slice(0, times).reduce((a, b) => a + b, 0));
+  }
+
+  // A class with `ai` students who always hand in AI text and the rest who
+  // never do. Everybody hands in `essays` texts and every text is checked.
+  function classYear({ size, ai, essays, tpr, fpr }) {
+    const honest = size - ai;
+    const honestRisk = flaggedAtLeast(1, fpr, essays);
+    const aiRisk = flaggedAtLeast(1, tpr, essays);
+    const wrong = honest * honestRisk, right = ai * aiRisk;
+    return {
+      honest, honestRisk, aiRisk, wrong, right,
+      wrongShare: right + wrong === 0 ? null : wrong / (right + wrong),
+      anyWrong: 1 - Math.pow(1 - fpr, honest * essays),
+      spread: binomial(honest, honestRisk)
+    };
+  }
+
+  // --------------------------------------------------- a test with no failures
+  // n human texts were checked and k were flagged. How high can the real
+  // rate still be, if a result this good had to have at least a 5% chance?
+  function highestRate(n, k = 0, level = 0.05) {
+    if (k >= n) return 1;
+    if (k === 0) return 1 - Math.pow(level, 1 / n);
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 50; i++) {
+      const p = (lo + hi) / 2;
+      const chance = binomial(n, p).slice(0, k + 1).reduce((a, b) => a + b, 0);
+      if (chance > level) lo = p; else hi = p;
+    }
+    return (lo + hi) / 2;
+  }
+
+  // Smallest clean test that rules out a rate this high.
+  function textsNeeded(rate, level = 0.05) {
+    let n = Math.max(1, Math.floor(Math.log(level) / Math.log1p(-rate)) - 1);
+    while (Math.pow(1 - rate, n) > level) n++;
+    return n;
+  }
+
+  // --------------------------------------------------- two detectors
+  // Two yes/no answers with rates a and b cannot have any correlation you like:
+  // no cell of their joint table may go below zero.
+  function correlationRange(a, b) {
+    const sd = Math.sqrt(a * (1 - a) * b * (1 - b));
+    if (sd === 0) return [0, 0];
+    return [(Math.max(0, a + b - 1) - a * b) / sd, (Math.min(a, b) - a * b) / sd];
+  }
+
+  function jointTable(a, b, wanted) {
+    const [lo, hi] = correlationRange(a, b);
+    const corr = Math.min(hi, Math.max(lo, wanted));
+    const both = a * b + corr * Math.sqrt(a * (1 - a) * b * (1 - b));
+    return { corr, both, onlyA: a - both, onlyB: b - both, neither: 1 - a - b + both, either: a + b - both };
+  }
+
+  // rule: "one" uses the first detector only, "both" and "either" use two.
+  function combined(rule, first, second, corr) {
+    if (rule === "one") return { tpr: first.tpr, fpr: first.fpr };
+    const human = jointTable(first.fpr, second.fpr, corr), ai = jointTable(first.tpr, second.tpr, corr);
+    return { tpr: ai[rule], fpr: human[rule], human, ai };
+  }
+
+  // --------------------------------------------------- one group of writers
+  // The average is fixed. If one group has a higher rate, what is left for the
+  // others? null when the group alone would already push the average higher.
+  function rateForOthers(average, groupShare, groupRate) {
+    const rest = (average - groupShare * groupRate) / (1 - groupShare);
+    return rest < -1e-12 ? null : Math.max(0, rest);
+  }
+
+  // --------------------------------------------------- the score and the line
+  // INVENTED score: how many of the 20 pieces look like AI.
+  const scoreCurve = (p) => binomial(PIECES, p);
+  const flaggedFrom = (line, p) => scoreCurve(p).slice(line).reduce((a, b) => a + b, 0);
+  // Rewriting moves an AI piece towards the human rate. 0 = untouched, 1 = all the way.
+  const rewrittenP = (amount) => AI_P - amount * (AI_P - HUMAN_P);
+  function lineToCatch(target, p) {
+    let line = PIECES;
+    while (line > 0 && flaggedFrom(line, p) < target) line--;
+    return line;
+  }
+
+  // --------------------------------------------------- one class, drawn
+  function rng(seed) {                                    // mulberry32
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function drawYear({ size, ai, essays, tpr, fpr }, seed) {
+    const next = rng(seed);
+    const seats = Array.from({ length: size }, (_, i) => i);
+    for (let i = size - 1; i > 0; i--) {                  // who uses AI is drawn too
+      const j = Math.floor(next() * (i + 1));
+      [seats[i], seats[j]] = [seats[j], seats[i]];
+    }
+    const usesAI = new Set(seats.slice(0, ai));
+    return Array.from({ length: size }, (_, id) => {
+      const isAI = usesAI.has(id), rate = isAI ? tpr : fpr;
+      let flags = 0;
+      for (let e = 0; e < essays; e++) if (next() < rate) flags++;
+      return { id, isAI, flags };
+    });
+  }
+
+  return { SEED, PIECES, HUMAN_P, AI_P, counts, flagIsRight, accuracy, binomial, flaggedAtLeast, classYear, highestRate,
+           textsNeeded, correlationRange, jointTable, combined, rateForOthers, scoreCurve, flaggedFrom, rewrittenP,
+           lineToCatch, rng, drawYear };
+})();
+// ===== ENGINE:END =====
+</script>
+
+<script>
+// one decimal, but never print a chance as 0.0% or 100.0% when it is not
+const pct = (v, d = 1) => (d === 1 && v > 0 && v < 0.0005 ? "under 0.1%" : d === 1 && v < 1 - 1e-12 && v >= 0.9995 ? "over 99.9%" : (v * 100).toFixed(d) + "%");
+// three significant digits for the small ones: 0.00299 -> 0.299%
+const small = (v) => { const p = v * 100; return p === 0 ? "0%" : p >= 9.995 ? p.toFixed(1) + "%" : p >= 0.9995 ? p.toFixed(2) + "%" : p.toFixed(Math.min(12, 2 - Math.floor(Math.log10(p)))) + "%"; };
+const avg = (v) => v.toFixed(v < 100 ? 2 : 1);
+const int = (v) => Math.round(v).toLocaleString("en-US");
+
+const GOOD = { tpr: 0.99, fpr: 0.01 };                         // right on 99 of 100, both ways
+const CLASS = { size: 30, ai: 3, essays: 10, ...GOOD };
+const LINE = 10;
+// Published figures, copied from the sources linked in the text.
+const PUBLISHED = { tpr: 0.26, fpr: 0.09, toefl: 0.6122, essays: 91, tools: 7, rewrite: [0.703, 0.046], rewriteFpr: 0.01 };
+
+// Every figure that is written into the text, worked out again from the engine.
+function figures(E) {
+  const year = E.classYear(CLASS), risk = E.flaggedAtLeast, others = E.rateForOthers(0.01, 0.1, 0.06);
+  const pair = E.jointTable(0.01, 0.01, 0.5).both, half = E.rewrittenP(0.5), low = E.lineToCatch(0.9, half);
+  const inGroup = 10 * risk(1, 0.06, 10), outside = 90 * risk(1, others, 10);
+  const allSeven = Math.pow(PUBLISHED.toefl, PUBLISHED.tools);
+  return {
+    oaAcc: pct(E.accuracy(0.1, PUBLISHED.tpr, PUBLISHED.fpr)),
+    ppv1: pct(1 - E.flagIsRight(0.01, 0.99, 0.01)),
+    clean10: pct(1 - risk(1, 0.01, 10)),
+    rep10: pct(risk(1, 0.01, 10)),
+    rep40: pct(risk(1, 0.01, 40)),
+    right10: avg(year.right),
+    wrong10: avg(year.wrong),
+    wrongShare: pct(year.wrongShare),
+    any10: pct(year.anyWrong),
+    pass20: pct(Math.pow(0.95, 20)),
+    need1: int(E.textsNeeded(0.01)),
+    need01: int(E.textsNeeded(0.001)),
+    pair50: small(pair),
+    pairGain: (0.01 / pair).toFixed(2),
+    indep7: pct(allSeven),
+    indepN: (PUBLISHED.essays * allSeven).toFixed(1),
+    others: small(others),
+    grp10: pct(risk(1, 0.06, 10)),
+    oth10: pct(risk(1, others, 10)),
+    grpShare: pct(inGroup / (inGroup + outside)),
+    tpr0: pct(E.flaggedFrom(LINE, E.AI_P)),
+    tprHalf: pct(E.flaggedFrom(LINE, half)),
+    fprLine: pct(E.flaggedFrom(LINE, E.HUMAN_P)),
+    lineHalf: String(low),
+    fprHalf: pct(E.flaggedFrom(low, E.HUMAN_P)),
+    dip0: pct(E.flagIsRight(0.1, PUBLISHED.rewrite[0], PUBLISHED.rewriteFpr)),
+    dip1: pct(E.flagIsRight(0.1, PUBLISHED.rewrite[1], PUBLISHED.rewriteFpr)),
+    two1: pct(risk(2, 0.01, 10), 2),
+    gain1: Math.round(risk(1, 0.01, 10) / risk(2, 0.01, 10)).toString(),
+    two6: pct(risk(2, 0.06, 10)),
+    gain6: (risk(1, 0.06, 10) / risk(2, 0.06, 10)).toFixed(1),
+    z30: pct(E.highestRate(30))
+  };
+}
+
+function showTab(name) {
+  for (const t of ["look", "und", "build"]) document.getElementById(t).classList.toggle("hidden", t !== name);
+  document.getElementById("tabLook").classList.toggle("tab-active", name === "look");
+  document.getElementById("tabUnd").classList.toggle("tab-active", name === "und");
+  document.getElementById("tabBuild").classList.toggle("tab-active", name === "build");
+}
+const el = (id) => document.getElementById(id);
+const num = (id) => parseFloat(el(id).value);
+const E = ENGINE;
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+
+function table(id, head, rows) {
+  el(id).innerHTML =
+    "<tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map((r) => "<tr" + (r.cls ? ' class="' + r.cls + '"' : "") + ">" + r.cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("");
+}
+function selfCheckPanel(fn) {
+  const out = []; let n = 0, bad = 0;
+  const t = (label, cond, detail = "") => {
+    n += 1;
+    if (!cond) { bad += 1; console.error("self-check failed: " + label + " " + detail); }
+    out.push('<div><span class="' + (cond ? "ok" : "warn") + '">' + (cond ? "PASS" : "FAIL") +
+      '</span><span>' + label + '</span><span class="m">' + detail + "</span></div>");
+  };
+  fn(t);
+  el("selftest").innerHTML =
+    '<p class="note" style="margin:0 0 8px"><b class="' + (bad ? "warn" : "ok") + '">' +
+    (n - bad) + " of " + n + " checks pass</b>" + (bad ? " &mdash; " + bad + " FAILED" : "") + ".</p>" + out.join("");
+}
+
+// ---------------------------------------------------------------- the people
+// Same four colours everywhere: grey honest, red honest but flagged, blue AI
+// and flagged, pale blue AI and missed. Flagged people also carry a flag.
+const INK = { cleared: "#94a3b8", wrong: "#c62828", caught: "#257de0", missed: "#a9cdf5" };
+const NAMES = { cleared: "honest, never flagged", wrong: "honest, wrongly flagged", caught: "uses AI, flagged", missed: "uses AI, never flagged" };
+const kind = (p) => (p.isAI ? (p.flags ? "caught" : "missed") : (p.flags ? "wrong" : "cleared"));
+const FLAG = '<path d="M17 1v11" stroke="#0f172a" stroke-width="1.6"/><path d="M17.6 1.4h6l-2 2.6 2 2.6h-6z" fill="#0f172a"/>';
+const person = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="8" r="4.6" fill="' + INK[k] +
+  '"/><path d="M2.5 23c0-5.4 3.6-8.6 8.5-8.6s8.5 3.2 8.5 8.6z" fill="' + INK[k] + '"/>' + (k === "wrong" || k === "caught" ? FLAG : "") + "</svg>";
+
+let drawSeed = E.SEED, last = null;
+function drawAgain() { drawSeed += 1; render(); }
+
+function settings() {
+  const size = num("sSize"), ai = Math.round(size * num("sShare") / 100), rule = el("sRule").value;
+  const first = { tpr: num("sTpr") / 100, fpr: num("sFpr") / 100 }, second = { tpr: num("sTpr2") / 100, fpr: num("sFpr2") / 100 };
+  const rates = E.combined(rule, first, second, num("sCorr"));
+  return { size, ai, rule, first, second, rates, cfg: { size, ai, essays: num("sEss"), tpr: rates.tpr, fpr: rates.fpr } };
+}
+
+function render() {
+  const S = settings(), { cfg } = S, year = E.classYear(cfg);
+  el("vShare").textContent = num("sShare") + "% = " + S.ai + " of " + S.size;
+  el("vTpr").textContent = pct(S.first.tpr); el("vFpr").textContent = pct(S.first.fpr);
+  el("vSize").textContent = S.size; el("vEss").textContent = cfg.essays;
+  el("vTpr2").textContent = pct(S.second.tpr); el("vFpr2").textContent = pct(S.second.fpr);
+  el("vCorr").textContent = num("sCorr").toFixed(2);
+  el("second").classList.toggle("hidden", S.rule === "one");
+  if (S.rule !== "one") {
+    const h = S.rates.human, a = S.rates.ai, want = num("sCorr"), cut = [];
+    if (h.corr < want - 1e-9) cut.push("on human text two tools with these rates can reach only " + h.corr.toFixed(2));
+    if (a.corr < want - 1e-9) cut.push("on AI text two tools with these rates can reach only " + a.corr.toFixed(2));
+    el("pairNote").innerHTML = "With this rule <b>" + small(S.rates.fpr) + "</b> of human texts and <b>" + small(S.rates.tpr) + "</b> of AI texts are flagged." +
+      (cut.length ? " Correlation is capped: " + cut.join(", and ") + "." : "");
+  }
+
+  // the drawn year
+  const drawn = E.drawYear(cfg, drawSeed), tally = { cleared: 0, wrong: 0, caught: 0, missed: 0 };
+  drawn.forEach((p) => { tally[kind(p)] += 1; });
+  last = { S, year, drawn, tally };
+  el("peopleKey").innerHTML = ["wrong", "caught", "missed", "cleared"].map((k) => '<span class="who">' + person(k) + NAMES[k] + " <b>" + tally[k] + "</b></span>").join("");
+  const box = el("people");
+  box.className = S.size <= 40 ? "big" : S.size <= 100 ? "mid" : "tiny";
+  box.setAttribute("aria-label", "One drawn year: " + Object.keys(tally).map((k) => tally[k] + " " + NAMES[k]).join("; "));
+  box.innerHTML = drawn.map((p) => '<span class="p ' + kind(p) + '" title="Student ' + (p.id + 1) + ": " + NAMES[kind(p)] + ", " +
+    plural(p.flags, "flag") + " in " + plural(cfg.essays, "essay") + '">' + person(kind(p)) + "</span>").join("");
+  el("drawNote").textContent = "One year drawn at random, seed " + drawSeed + ": " +
+    (tally.wrong === 0 ? "no honest student was flagged." : plural(tally.wrong, "honest student") + " flagged at least once.");
+
+  // the four figures
+  const one = E.flagIsRight(S.ai / S.size, cfg.tpr, cfg.fpr);
+  const k = (b, s, bad) => '<div class="kpi"><b' + (bad ? ' style="color:#991b1b"' : "") + ">" + b + "</b><span>" + s + "</span></div>";
+  el("kpis").innerHTML =
+    k(one === null ? "&mdash;" : pct(one), "chance that one flagged essay, taken alone, is AI") +
+    k(avg(year.wrong) + " of " + year.honest, "honest students flagged at least once, on average", year.wrong > 0) +
+    k(year.wrongShare === null ? "&mdash;" : pct(year.wrongShare), "of the names on the flagged list are honest students", year.wrong > 0) +
+    k(pct(year.anyWrong), "chance that at least one honest student is flagged", year.anyWrong > 0);
+  el("lookNote").innerHTML =
+    "These four are worked out by formula for this class, not read off the drawing. " + pct(cfg.tpr) + " of AI texts and " + pct(cfg.fpr) +
+    " of human texts are flagged. After " + plural(cfg.essays, "essay") + " each, the list holds on average " + avg(year.right) + " AI users and " + avg(year.wrong) +
+    " honest students. The share of wrong names is the long-run share over many classes like this one.";
+
+  renderSpread(year, cfg);
+}
+
+// ---------------------------------------------------------------- charts
+const label = (x, y, s, anchor) => '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" font-size="11" fill="#64748b">' + s + "</text>";
+// a bar with a rounded top that stands on the baseline
+function bar(x, base, w, h, fill) {
+  if (h <= 0.4) return "";
+  const r = Math.min(3, w / 2, h);
+  return '<path d="M' + x.toFixed(2) + " " + base + "v" + (r - h).toFixed(2) + "q0 " + -r + " " + r + " " + -r + "h" + (w - 2 * r).toFixed(2) +
+    "q" + r + " 0 " + r + " " + r + "v" + (h - r).toFixed(2) + 'z" fill="' + fill + '"/>';
+}
+// slot(x) says which bar the pointer is over, text(i) what to show for it
+function hover(id, slot, text) {
+  const box = el(id), svg = box.querySelector("svg"), tip = box.querySelector(".tip"), w = svg.viewBox.baseVal.width;
+  svg.onpointermove = (ev) => {
+    const b = svg.getBoundingClientRect(), px = ev.clientX - b.left, i = slot(px * w / b.width);
+    if (i === null) { tip.style.display = "none"; return; }
+    tip.innerHTML = text(i); tip.style.display = "block";
+    tip.style.left = Math.max(0, px > b.width / 2 ? px - tip.offsetWidth - 10 : px + 10) + "px"; tip.style.top = "34%";
+  };
+  svg.onpointerleave = () => { tip.style.display = "none"; };
+}
+
+function renderScore() {
+  const line = num("sLine"), rew = num("sRew") / 100, p = E.rewrittenP(rew);
+  const H = E.scoreCurve(E.HUMAN_P), A = E.scoreCurve(p), fpr = E.flaggedFrom(line, E.HUMAN_P), tpr = E.flaggedFrom(line, p);
+  el("vLine").textContent = line + " of 20"; el("vRew").textContent = Math.round(rew * 100) + "%";
+  const L = 12, step = 456 / 21, w = step - 2, top = Math.max(...H, ...A), x = (i) => L + i * step + 1;
+  const panel = (curve, base, below, above, name, rate, tx, side) =>
+    '<line x1="' + L + '" x2="468" y1="' + base + '" y2="' + base + '" stroke="#cbd5e1"/>' +
+    curve.map((v, i) => bar(x(i), base, w, v / top * 92, i >= line ? above : below)).join("") +
+    label(tx, base - 86, '<tspan font-weight="800" fill="#0f172a">' + name + "</tspan>", side) + label(tx, base - 71, pct(rate) + " flagged", side);
+  const lx = x(line) - 1;
+  let s = panel(H, 120, INK.cleared, INK.wrong, "human texts", fpr, 468, "end") +
+    panel(A, 236, INK.missed, INK.caught, rew ? "AI texts, rewritten" : "AI texts", tpr, L, "start") +
+    '<line x1="' + lx + '" x2="' + lx + '" y1="14" y2="236" stroke="#0f172a" stroke-width="1.5" stroke-dasharray="4 3"/>' + label(lx, 10, "line");
+  for (const i of [0, 5, 10, 15, 20]) s += label(x(i) + w / 2, 251, i);
+  s += label(240, 267, "score: pieces out of 20 that look like AI");
+  el("cScore").querySelector("svg").innerHTML = s;
+  hover("cScore", (px) => { const i = Math.floor((px - L) / step); return i < 0 || i > 20 ? null : i; },
+    (i) => "score " + i + (i >= line ? ", flagged" : ", not flagged") + "<br><b>" + small(H[i]) + "</b> of human texts<br><b>" + small(A[i]) + "</b> of AI texts");
+  el("scoreNote").innerHTML = "At this line <b>" + pct(tpr) + "</b> of AI texts and <b>" + pct(fpr) +
+    "</b> of human texts are flagged. Red bars are human texts called AI, blue bars are AI texts caught, and the pale ones are left alone.";
+}
+// The sliders go in steps of 0.1% and stop at 20% for human text.
+function useScoreRates() {
+  const line = num("sLine"), set = (id, v) => { el(id).value = (Math.round(v * 1000) / 10).toFixed(1); };
+  set("sTpr", E.flaggedFrom(line, E.rewrittenP(num("sRew") / 100)));
+  set("sFpr", Math.min(0.2, E.flaggedFrom(line, E.HUMAN_P)));
+  render();
+  el("look").scrollIntoView({ block: "start" });
+}
+
+function renderSpread(year, cfg) {
+  const d = year.spread, n = d.length - 1;
+  let lo = 0, hi = n, a = 0, b = 0;
+  while (lo < n && a + d[lo] < 0.001) a += d[lo++];
+  while (hi > lo && b + d[hi] < 0.001) b += d[hi--];
+  lo = lo < 6 ? 0 : lo; hi = Math.min(n, Math.max(hi, lo + 5));
+  const count = hi - lo + 1, step = 430 / count, w = Math.min(46, step - 2), top = Math.max(...d), base = 212;
+  const x = (i) => 40 + (i - lo + 0.5) * step, grid = top > 0.6 ? 0.25 : top > 0.25 ? 0.1 : top > 0.12 ? 0.05 : 0.02;
+  let s = "";
+  for (let v = 0; v <= top + 1e-9; v += grid) {
+    const y = base - v / top * 185;
+    s += '<line x1="38" x2="472" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + (v ? "#e2e8f0" : "#cbd5e1") + '"/>' + label(33, (y + 4).toFixed(1), Math.round(v * 100) + "%", "end");
+  }
+  for (let i = lo; i <= hi; i++) s += bar(x(i) - w / 2, base, w, d[i] / top * 185, i ? INK.wrong : INK.cleared);
+  const every = Math.ceil(count / 14);
+  for (let i = lo; i <= hi; i++) if ((i - lo) % every === 0) s += label(x(i).toFixed(1), base + 16, i);
+  s += label(255, 245, "honest students flagged at least once, out of " + n);
+  el("cSpread").querySelector("svg").innerHTML = s;
+  hover("cSpread", (px) => { const i = lo + Math.floor((px - 40) / step); return i < lo || i > hi ? null : i; },
+    (i) => "<b>" + small(d[i]) + "</b> of classes<br>" + (i === 0 ? "no honest student flagged" : plural(i, "honest student") + " flagged"));
+  el("spreadSub").textContent = "Chance of each count in classes of " + cfg.size + " with " + plural(cfg.ai, "AI user") + " and " + plural(cfg.essays, "essay") + " each, using the settings above.";
+  const part = (from, to) => sum(d.slice(from, to));
+  if (year.wrong <= 5) table("tSpread", ["nobody", "1", "2", "3", "4", "5 or more"], [{ cells: [0, 1, 2, 3, 4].map((i) => pct(part(i, i + 1))).concat([pct(part(5))]) }]);
+  else {                                     // large classes: the middle nine tenths instead
+    const at = (q) => { let i = 0, c = d[0]; while (c < q && i < n) c += d[++i]; return i; }, A = at(0.05), B = at(0.95);
+    table("tSpread", ["nobody", "fewer than " + A, A + " to " + B, "more than " + B], [{ cells: [part(0, 1), part(0, A), part(A, B + 1), part(B + 1)].map((v) => pct(v)) }]);
+  }
+  el("spreadNote").innerHTML = "Worked out exactly. Each honest student has a <b>" + pct(year.honestRisk) + "</b> chance of being flagged at least once, so on average <b>" + avg(year.wrong) + "</b> of " + year.honest + " are.";
+}
+
+// ---------------------------------------------------------------- understand
+function understand() {
+  table("tLine", ["line at", "human texts flagged", "AI texts flagged"], [7, 8, 9, 10, 11, 12, 13].map((c) => ({
+    cls: c === LINE ? "here" : "", cells: [c + " of 20", small(E.flaggedFrom(c, E.HUMAN_P)), pct(E.flaggedFrom(c, E.AI_P))] })));
+
+  const D = [["example on this page", GOOD.tpr, GOOD.fpr], ["OpenAI's classifier, as published", PUBLISHED.tpr, PUBLISHED.fpr], ["never flags anything", 0, 0]];
+  table("tRates", ["detector", "AI texts flagged", "human texts flagged", "accuracy, 10% AI", "accuracy, 50% AI", "a flag is right, 10% AI"], D.map(([n, t, f]) => {
+    const r = E.flagIsRight(0.1, t, f);
+    return { cells: [n, pct(t), pct(f), pct(E.accuracy(0.1, t, f)), pct(E.accuracy(0.5, t, f)), r === null ? "no flags" : pct(r)] };
+  }));
+
+  table("tBase", ["essays that are AI", "AI essays", "caught", "honest essays", "wrongly flagged", "all flags", "a flag is right"], [0.001, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5].map((s) => {
+    const c = E.counts(10000, s, GOOD.tpr, GOOD.fpr), d = (v) => (Math.abs(v - Math.round(v)) < 1e-6 ? int(v) : v.toFixed(1));
+    return { cls: s === 0.01 ? "here" : "", cells: [pct(s), d(c.ai), d(c.caught), d(c.human), d(c.wrong), d(c.caught + c.wrong), pct(E.flagIsRight(s, GOOD.tpr, GOOD.fpr))] };
+  }));
+
+  table("tRepeat", ["human texts flagged", "1 essay", "10 essays", "40 essays", "100 essays"], [0.001, 0.005, 0.01, 0.02, 0.05].map((f) => ({
+    cls: f === 0.01 ? "here" : "", cells: [pct(f)].concat([1, 10, 40, 100].map((m) => pct(E.flaggedAtLeast(1, f, m)))) })));
+
+  table("tYear", ["essays each", "AI users on the list", "honest students on the list", "names that are wrong", "at least one honest student on the list"], [1, 5, 10, 20, 40].map((m) => {
+    const y = E.classYear({ ...CLASS, essays: m });
+    return { cls: m === 10 ? "here" : "", cells: [m, avg(y.right), avg(y.wrong), pct(y.wrongShare), pct(y.anyWrong)] };
+  }));
+  const half = E.classYear({ ...CLASS, ai: 15 }), better = E.classYear({ ...CLASS, fpr: 0.001 }), none = E.classYear({ ...CLASS, ai: 0 });
+  el("yearNote").innerHTML = "Averages over many such classes. The result depends on two things you may not know. If 15 of the 30 used AI, <b>" + pct(half.wrongShare) +
+    "</b> of the names would be wrong after ten essays. With 3 AI users and a false positive rate of 0.1%, it would be <b>" + pct(better.wrongShare) +
+    "</b>. If nobody used AI, every name would be wrong, and <b>" + pct(none.anyWrong) + "</b> of classes would still have a list.";
+
+  table("tZero", ["human texts, none flagged", "the real rate can still be", "3/n", "honest student's risk in ten essays at that rate", "a 5% detector passes this test"], [20, 30, 50, 100, 300, 1000, 3000].map((n) => {
+    const p = E.highestRate(n), pass = Math.pow(0.95, n);
+    return { cls: n === 100 ? "here" : "", cells: [int(n), small(p), small(3 / n), pct(E.flaggedAtLeast(1, p, 10)), pass < 1e-6 ? "less than 1 in a million" : pass < 0.001 ? "less than 1 in 1,000" : small(pass)] };
+  }));
+  renderZero();
+
+  table("tPair", ["correlation of mistakes", "both flag an honest text", "times better than one", "honest student flagged in ten essays", "both flag an AI text"], [0, 0.1, 0.3, 0.5, 0.8, 1].map((r) => {
+    const j = E.jointTable(0.01, 0.01, r), a = E.jointTable(0.99, 0.99, r);
+    return { cls: r === 0.5 ? "here" : "", cells: [r.toFixed(1), small(j.both), (0.01 / j.both).toFixed(2), small(E.flaggedAtLeast(1, j.both, 10)), pct(a.both)] };
+  }));
+  renderGroup();
+
+  table("tPara", ["rewritten", "AI text caught, line at 10", "human text flagged, line at 10", "a flag is right, 10% AI", "line needed to catch 90%", "human text flagged at that line"], [0, 0.25, 0.5, 0.75].map((r) => {
+    const p = E.rewrittenP(r), t = E.flaggedFrom(LINE, p), f = E.flaggedFrom(LINE, E.HUMAN_P), c = E.lineToCatch(0.9, p);
+    return { cls: r === 0.5 ? "here" : "", cells: [pct(r, 0), pct(t), pct(f), pct(E.flagIsRight(0.1, t, f)), c, small(E.flaggedFrom(c, E.HUMAN_P))] };
+  }));
+
+  const rest = E.rateForOthers(0.01, 0.1, 0.06);
+  table("tStrikes", ["writer", "one flag or more", "two or more", "three or more"], [["average, 1.00% a text", 0.01], ["outside the group, " + small(rest), rest], ["inside the group, 6.00%", 0.06]].map(([n, f]) => ({
+    cls: f === 0.06 ? "here" : "", cells: [n, small(E.flaggedAtLeast(1, f, 10)), small(E.flaggedAtLeast(2, f, 10)), small(E.flaggedAtLeast(3, f, 10))] })));
+}
+
+function renderZero() {
+  const n = Math.min(20000, Math.max(1, Math.floor(num("zN") || 1))), k = Math.min(n, Math.max(0, Math.floor(num("zK") || 0))), p = E.highestRate(n, k);
+  el("zeroNote").innerHTML = "<b>" + int(k) + "</b> of <b>" + int(n) + "</b> human texts flagged. The rate seen is " + (k ? small(k / n) : "0%") + ", and the real rate could still be as high as <b>" + small(p) +
+    "</b> (exact one-sided 95% limit). At that rate an honest student has a <b>" + pct(E.flaggedAtLeast(1, p, 10)) + "</b> chance of being flagged in ten essays.";
+}
+
+function renderGroup() {
+  const g = num("sGroup") / 100, rest = E.rateForOthers(0.01, 0.1, g), m = 10;
+  el("vGroup").textContent = pct(g);
+  const rows = [["the 10 in the group", 10, g], ["the other 90", 90, rest]].map(([n, c, f]) => ({ n, c, f, risk: E.flaggedAtLeast(1, f, m) }));
+  const all = sum(rows.map((r) => r.c * r.risk)), flat = E.flaggedAtLeast(1, 0.01, m);
+  table("tGroup", ["honest students", "flagged per text", "flagged at least once in ten essays", "students accused, on average", "share of the accused"],
+    rows.map((r, i) => ({ cls: i ? "" : "here", cells: [r.n, small(r.f), pct(r.risk), avg(r.c * r.risk), pct(r.c * r.risk / all)] })).concat([
+      { cells: ["all 100 together", small(0.1 * g + 0.9 * rest), pct(all / 100), avg(all), "100.0%"] },
+      { cls: "dim", cells: ["if everyone had 1%", "1.00%", pct(flat), avg(100 * flat), "100.0%"] }]));
+}
+
+// ---------------------------------------------------------------- build tab
+{ // the code shown is the engine's own source, with the block indentation removed
+  const src = (...f) => f.map((x) => x.toString().replace(/\n {2}/g, "\n")).join("\n\n"), y = E.classYear(CLASS);
+  const uses = (rows) => "\n\n" + rows.map(([call, out]) => (call + ";").padEnd(52) + "// " + out).join("\n");
+  el("codeCounts").textContent = src(E.counts, E.flagIsRight, E.accuracy) +
+    uses([["counts(10000, 0.01, 0.99, 0.01)", "caught 99, wrong 99"], ["flagIsRight(0.01, 0.99, 0.01)", E.flagIsRight(0.01, 0.99, 0.01).toFixed(3)]]);
+  el("codeRepeat").textContent = src(E.binomial, E.flaggedAtLeast) +
+    uses([["flaggedAtLeast(1, 0.01, 40)", E.flaggedAtLeast(1, 0.01, 40).toFixed(4)], ["flaggedAtLeast(2, 0.01, 10)", E.flaggedAtLeast(2, 0.01, 10).toFixed(4)]]);
+  el("codeYear").textContent = src(E.classYear) +
+    "\n\nclassYear({ size: 30, ai: 3, essays: 10, tpr: 0.99, fpr: 0.01 });\n// right " + y.right.toFixed(2) + ", wrong " + y.wrong.toFixed(2) + ", wrongShare " + y.wrongShare.toFixed(3) + ", anyWrong " + y.anyWrong.toFixed(3);
+  el("codeZero").textContent = src(E.highestRate, E.textsNeeded) +
+    uses([["highestRate(100)", E.highestRate(100).toFixed(4)], ["highestRate(100, 1)", E.highestRate(100, 1).toFixed(4)], ["textsNeeded(0.01)", E.textsNeeded(0.01)]]);
+  el("codePair").textContent = src(E.correlationRange, E.jointTable, E.combined) +
+    uses([["jointTable(0.01, 0.01, 0.5).both", E.jointTable(0.01, 0.01, 0.5).both.toFixed(5)], ["correlationRange(0.01, 0.02)[1]", E.correlationRange(0.01, 0.02)[1].toFixed(3) + ", so 1 is not possible"]]);
+  el("codeGroup").textContent = src(E.rateForOthers) +
+    uses([["rateForOthers(0.01, 0.1, 0.06)", E.rateForOthers(0.01, 0.1, 0.06).toFixed(5)], ["rateForOthers(0.01, 0.1, 0.12)", String(E.rateForOthers(0.01, 0.1, 0.12))]]);
+  el("codeScore").textContent = "const PIECES = 20, HUMAN_P = 0.25, AI_P = 0.75;      // invented\n\nconst scoreCurve = " + src(E.scoreCurve) + ";\nconst flaggedFrom = " + src(E.flaggedFrom) +
+    ";\nconst rewrittenP = " + src(E.rewrittenP) + ";\n\n" + src(E.lineToCatch) +
+    uses([["flaggedFrom(10, HUMAN_P)", E.flaggedFrom(10, E.HUMAN_P).toFixed(4)], ["flaggedFrom(10, rewrittenP(0.5))", E.flaggedFrom(10, E.rewrittenP(0.5)).toFixed(4)]]);
+  el("codeDraw").textContent = src(E.rng, E.drawYear) +
+    "\n\nconst year = drawYear({ size: 30, ai: 3, essays: 10, tpr: 0.99, fpr: 0.01 }, 85);" + uses([["year.filter((p) => p.flags && !p.isAI).length", E.drawYear(CLASS, 85).filter((p) => p.flags && !p.isAI).length]]).slice(1);
+}
+
+understand();
+render();
+renderScore();
+
+setTimeout(() => {
+  const V = figures(E), stale = [];
+  for (const s of document.querySelectorAll("[data-v]")) {
+    const want = String(V[s.dataset.v]);
+    if (s.textContent !== want) stale.push(s.dataset.v + ": page " + s.textContent + ", engine " + want);
+    s.textContent = want;
+  }
+  selfCheckPanel((t) => checks(t, V, stale));
+}, 30);
+
+function checks(t, V, stale) {
+  const near = (a, b, e = 1e-12) => Math.abs(a - b) <= e;
+  // ---- one text
+  t("every figure written into the text matches the engine", stale.length === 0, stale.join("; ") || Object.keys(V).length + " figures compared");
+  t("the four counts add up to the pile", [[10000, 0.01], [30, 0.1], [7, 0.5]].every(([n, s]) => {
+    const c = E.counts(n, s, 0.9, 0.03); return near(c.caught + c.missed + c.wrong + c.cleared, n, 1e-9);
+  }));
+  {
+    const c = E.counts(10000, 0.01, 0.99, 0.01);
+    t("10,000 essays with 100 AI: 99 caught and 99 wrongly flagged", near(c.caught, 99, 1e-9) && near(c.wrong, 99, 1e-9), "so a flag is right half of the time");
+  }
+  t("the chance a flag is right equals the odds before the check times 99", [0.001, 0.05, 0.3].every((s) => {
+    const o = s / (1 - s) * 99; return near(E.flagIsRight(s, 0.99, 0.01), o / (1 + o));
+  }));
+  t("a detector that flags both kinds at the same rate tells you nothing", [0.1, 0.4].every((s) => near(E.flagIsRight(s, 0.2, 0.2), s)));
+  t("no flags gives no answer, and with no AI text every flag is wrong", E.flagIsRight(0.3, 0, 0) === null && E.flagIsRight(0, 0.99, 0.01) === 0);
+
+  // ---- many texts
+  t("the chances of all possible counts add up to 1", [[27, 0.0956], [200, 0.5], [20000, 0.001], [5, 0], [5, 1]].every(([n, p]) => near(sum(E.binomial(n, p)), 1, 1e-9)));
+  t("at least one flag from the binomial agrees with 1 - (1 - f)^m", [1, 10, 40, 100].every((m) => near(1 - E.binomial(m, 0.01)[0], E.flaggedAtLeast(1, 0.01, m))));
+  t("more essays always raise an honest student's risk", (() => {
+    for (let m = 2; m <= 100; m++) if (E.flaggedAtLeast(1, 0.01, m) <= E.flaggedAtLeast(1, 0.01, m - 1)) return false;
+    return true;
+  })());
+  t("a class of 3 with 2 essays each: listing all 64 outcomes gives the same averages", (() => {
+    const y = E.classYear({ size: 3, ai: 1, essays: 2, tpr: 0.7, fpr: 0.2 });
+    let wrong = 0, right = 0, any = 0;
+    for (let bits = 0; bits < 64; bits++) {
+      const flagged = [0, 0, 0]; let w = 1;
+      for (let e = 0; e < 6; e++) {
+        const s = e >> 1, r = s === 0 ? 0.7 : 0.2, hit = (bits >> e) & 1;
+        w *= hit ? r : 1 - r; if (hit) flagged[s] = 1;
+      }
+      right += w * flagged[0]; wrong += w * (flagged[1] + flagged[2]); any += w * (flagged[1] | flagged[2]);
+    }
+    return near(wrong, y.wrong) && near(right, y.right) && near(any, y.anyWrong);
+  })());
+  const year = E.classYear(CLASS);
+  t("the spread of wrongly flagged students has the stated average",
+    near(sum(year.spread.map((p, i) => p * i)), year.wrong, 1e-9) && near(1 - year.spread[0], year.anyWrong, 1e-9), avg(year.wrong) + " of " + year.honest);
+  {
+    const R = 4000, band = 4 * Math.sqrt(year.honest * year.honestRisk * (1 - year.honestRisk) / R); let n = 0;
+    for (let s = 1; s <= R; s++) for (const p of E.drawYear(CLASS, s)) if (p.flags && !p.isAI) n++;
+    t("4,000 drawn years agree with the formula", Math.abs(n / R - year.wrong) <= band,
+      "drawn " + (n / R).toFixed(3) + ", formula " + year.wrong.toFixed(3) + ", allowed error " + band.toFixed(3) + " (4 standard errors)");
+  }
+  t("the same seed draws the same year, and another seed does not", (() => {
+    const f = (s) => JSON.stringify(E.drawYear(CLASS, s)); return f(85) === f(85) && f(85) !== f(86);
+  })());
+  t("the drawing has the right number of people and of AI users", last.drawn.length === last.S.size &&
+    last.drawn.filter((p) => p.isAI).length === last.S.ai && document.querySelectorAll("#people .p").length === last.S.size);
+
+  // ---- clean tests
+  t("at the limit, a clean test happens exactly 5% of the time", [1, 20, 100, 3000].every((n) => near(Math.pow(1 - E.highestRate(n), n), 0.05, 1e-10)));
+  t("3/n is always a little too high, and within 2% from n = 100", [100, 300, 1000, 3000].every((n) => 3 / n > E.highestRate(n) && 3 / n / E.highestRate(n) < 1.02));
+  t("299 clean texts rule out a 1% rate and 298 do not", E.textsNeeded(0.01) === 299 && Math.pow(0.99, 299) <= 0.05 && Math.pow(0.99, 298) > 0.05);
+  t("one false alarm in the test raises the limit", [20, 100, 1000].every((n) => E.highestRate(n, 1) > E.highestRate(n)), "0 of 100: " + small(E.highestRate(100)) + ", 1 of 100: " + small(E.highestRate(100, 1)));
+
+  // ---- two detectors
+  const grid = [0.01, 0.02, 0.09, 0.5, 0.9, 0.99], pairs = grid.flatMap((a) => grid.map((b) => [a, b]));
+  t("no cell of a joint table is ever negative, and the four add up to 1", pairs.every(([a, b]) => [-1, -0.2, 0, 0.3, 0.7, 1].every((r) => {
+    const j = E.jointTable(a, b, r), c = [j.both, j.onlyA, j.onlyB, j.neither];
+    return c.every((v) => v >= -1e-12) && near(sum(c), 1);
+  })), pairs.length * 6 + " tables");
+  t("correlation 0 is plain multiplication", pairs.every(([a, b]) => near(E.jointTable(a, b, 0).both, a * b)));
+  t("two equal detectors with correlation 1 are one detector", grid.every((a) => near(E.jointTable(a, a, 1).both, a)));
+  t("rates of 1% and 2% cannot have correlation 1", E.correlationRange(0.01, 0.02)[1] < 0.71, "highest possible " + E.correlationRange(0.01, 0.02)[1].toFixed(3));
+  t("agreement of independent detectors cuts false flags 100 times, and at correlation 0.5 less than 2 times",
+    near(0.01 / E.jointTable(0.01, 0.01, 0).both, 100, 1e-9) && 0.01 / E.jointTable(0.01, 0.01, 0.5).both < 2, V.pairGain + " times");
+
+  // ---- groups, rewriting, second flags
+  t("the group and the others always average back to 1%", [0.01, 0.03, 0.06, 0.1].every((g) => near(0.1 * g + 0.9 * E.rateForOthers(0.01, 0.1, g), 0.01)));
+  t("a group rate that would break the average is refused", E.rateForOthers(0.01, 0.1, 0.11) === null && E.rateForOthers(0.01, 0.1, 0.1) === 0);
+  t("both rates fall each time the line goes up", (() => {
+    for (let c = 1; c <= 20; c++) for (const p of [0.25, 0.75]) if (E.flaggedFrom(c, p) >= E.flaggedFrom(c - 1, p)) return false;
+    return true;
+  })());
+  t("rewriting lowers what is caught, down to the false positive rate and no further",
+    [0.25, 0.5, 0.75, 1].every((r) => E.flaggedFrom(10, E.rewrittenP(r)) < E.flaggedFrom(10, E.rewrittenP(r - 0.25))) && E.flaggedFrom(10, E.rewrittenP(1)) === E.flaggedFrom(10, E.HUMAN_P));
+  t("a second-flag rule helps the average writer over 3 times more than the 6% group",
+    E.flaggedAtLeast(1, 0.01, 10) / E.flaggedAtLeast(2, 0.01, 10) > 3 * E.flaggedAtLeast(1, 0.06, 10) / E.flaggedAtLeast(2, 0.06, 10), V.gain1 + " times against " + V.gain6);
+}
+</script>
+</body>
+</html>
