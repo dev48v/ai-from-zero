@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AIFromZero &middot; Day 86 &mdash; Tokens by language: the same text costs 1.59 times as many in Hindi, 9.60 in Lao</title>
+<style>
+  :root { --ink:#0f172a; --sub:#475569; --line:#e2e8f0; --bg:#f8fafc; --accent:#0369a1; --s1:#257de0; --s2:#f47230; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Inter",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1152px; margin:0 auto; padding:16px; }
+  @media (min-width:768px){ .wrap { padding:24px; } }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  @media (max-width:767px){ header { position:static; } }
+  .kicker { font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--accent); margin:0 0 8px; }
+  h1 { font-size:19px; line-height:1.5; font-weight:900; margin:0 0 12px; }
+  @media (min-width:768px){ h1 { font-size:22px; } }
+  h2 { font-size:24px; font-weight:900; margin:0 0 8px; }
+  h3 { font-size:19px; font-weight:800; margin:20px 0 6px; }
+  p { line-height:1.6; margin:0 0 12px; }
+  a { color:var(--accent); }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:600; padding:8px 20px; border:0; border-radius:8px; background:#f1f5f9; cursor:pointer; }
+  .tabs button.tab-active { background:#0f172a; color:#fff; }
+  .hidden { display:none; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.12); padding:20px; min-width:0; }
+  .stack > * + * { margin-top:20px; }
+  .grid2 { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .grid2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .lbl { font-size:12px; font-weight:800; letter-spacing:.1em; color:#64748b; margin:0 0 8px; }
+  .note { font-size:12.5px; color:#475569; margin:8px 0 0; line-height:1.55; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:11.5px; overflow-x:auto; line-height:1.4; margin:0; white-space:pre; }
+  code { background:#f1f5f9; padding:1px 4px; border-radius:4px; font-size:.92em; overflow-wrap:anywhere; }
+  .tblwrap { overflow-x:auto; }
+  table.num { border-collapse:collapse; width:100%; min-width:560px; }
+  table.num.tight { min-width:430px; }
+  table.num td, table.num th { padding:4px 9px; font-variant-numeric:tabular-nums; }
+  table.num th { font-size:11px; letter-spacing:.05em; color:#64748b; text-align:right; font-weight:700; vertical-align:bottom; }
+  table.num th:first-child, table.num td:first-child { text-align:left; }
+  table.num td { text-align:right; font-size:12.5px; border-top:1px solid var(--line); }
+  table.num td.l, table.num th.l { text-align:left; }
+  table.num td code { white-space:nowrap; }
+  tr.here td { background:#f0fdfa; font-weight:700; }
+  tr.dim td { color:#94a3b8; }
+  .ok { color:#166534; font-weight:800; }
+  .warn { color:#991b1b; font-weight:800; }
+  #selftest div { display:grid; grid-template-columns:52px minmax(0,1fr); gap:8px; font-size:12.5px; padding:3px 0; border-top:1px solid var(--line); align-items:start; }
+  #selftest div span.m { grid-column:2; font-size:11.5px; color:#64748b; }
+  .ctl { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 10px; }
+  .ctl input[type=range] { flex:1; min-width:90px; }
+  .ctl input[type=number], .ctl select, .ctl input[type=text] { font:inherit; font-size:14px; padding:7px 9px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--ink); min-width:0; }
+  .ctl input[type=text] { flex:1 1 320px; width:100%; }
+  .ctl select { max-width:100%; }
+  .ctl .lbl { margin:0; min-width:166px; }
+  .ctl .v { font-variant-numeric:tabular-nums; font-weight:800; min-width:88px; text-align:right; font-size:13px; }
+  .kpis { display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr)); margin:4px 0 12px; }
+  @media (min-width:768px){ .kpis { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .kpi { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 12px; min-width:0; }
+  .kpi b { display:block; font-size:20px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:11.5px; color:#475569; line-height:1.35; display:block; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:#475569; margin:0 0 6px; }
+  .chart { position:relative; }
+  .chart svg { display:block; width:100%; height:auto; touch-action:pan-y; }
+  .tip { position:absolute; pointer-events:none; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 2px 8px rgba(15,23,42,.16); padding:7px 10px; font-size:12px; color:#475569; display:none; white-space:nowrap; }
+  .tip b { color:var(--ink); font-variant-numeric:tabular-nums; }
+  ul.plain { margin:0; padding-left:20px; line-height:1.6; }
+  footer { border-top:1px solid var(--line); margin-top:28px; padding:18px 0 40px; font-size:13px; color:#475569; }
+  .btn { font:inherit; font-size:13px; font-weight:700; padding:8px 14px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--ink); cursor:pointer; }
+  .btn:hover { background:#f1f5f9; }
+  .legend { gap:6px 16px; }
+  .chart text { font-size:11px; }
+  @media (max-width:600px){
+    .ctl .lbl { flex:1 1 auto; }
+    .ctl .v { flex:0 0 auto; }
+    .ctl input[type=range] { order:3; flex:1 1 100%; }
+    .ctl select { flex:1 1 100%; }
+    .chart text { font-size:15px; }
+  }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg .btn { padding:6px 11px; }
+  .seg .btn.on { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .pane { border:1px solid var(--line); border-radius:12px; padding:9px 12px; min-width:0; margin-bottom:10px; }
+  .pane h3 { margin:0 0 6px; font-size:14px; display:flex; gap:2px 10px; justify-content:space-between; align-items:baseline; flex-wrap:wrap; }
+  .pane h3 b { font-size:20px; font-weight:900; font-variant-numeric:tabular-nums; }
+  .chips { line-height:2.05; font-size:17px; max-height:262px; overflow:auto; overflow-wrap:anywhere; }
+  .chips.small { font-size:15px; }
+  .t { white-space:pre-wrap; padding:3px 1px; border-radius:4px; background:#dbeafe; }
+  .t.b { background:#e2e8f0; }
+  .t.cut { background:#fecaca; }
+  .t sub { font-size:10px; font-weight:800; color:#991b1b; margin-left:1px; vertical-align:baseline; }
+  .swatch { display:inline-block; width:16px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:3px; }
+  .foreign { font-size:1.06em; }
+  table.num.wide { min-width:760px; }
+  @media (max-width:600px){ .chart text { font-size:12px; } .ctl .note { flex:1 1 90px; } }
+  .chart .rowhit { cursor:pointer; }
+  .chart text.pick { font-weight:800; fill:#0f172a; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">AIFROMZERO &middot; DAY 86</p>
+    <h1>
+      Tokens by language &mdash; the same text costs 1.59 times as many tokens in Hindi as in
+      English, and 9.60 times as many in Lao.
+    </h1>
+    <div class="tabs">
+      <button id="tabLook" class="tab-active" onclick="showTab('look')">Look</button>
+      <button id="tabUnd" onclick="showTab('und')">Understand</button>
+      <button id="tabBuild" onclick="showTab('build')">Build</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="look" class="stack">
+  <div class="card">
+    <h2>One sentence, cut up in 30 languages</h2>
+    <p>
+      A language model reads and bills text in <b>tokens</b>, small pieces from a fixed list. This is Article 1 of
+      the Universal Declaration of Human Rights, cut by two real OpenAI tokenizers. Your browser does the cutting.
+    </p>
+    <div class="ctl">
+      <span class="lbl" style="min-width:128px">LANGUAGE</span>
+      <select id="sLang" aria-label="Language" onchange="pick(this.value)"></select>
+      <div class="seg" id="quick"></div>
+    </div>
+    <div class="ctl">
+      <span class="lbl" style="min-width:128px">MERGING DONE</span>
+      <input type="range" id="sShare" min="0" max="100" step="5" value="100" aria-label="How far the merging has gone, from single bytes to finished tokens" oninput="renderText()" />
+      <span class="v" id="vShare"></span>
+    </div>
+    <div class="pane"><h3><span>English</span><span><b id="nEn"></b> <span id="uEn"></span></span></h3><div class="chips small" id="cEn"></div></div>
+    <div class="grid2" style="gap:0 12px">
+      <div class="pane"><h3><span id="hOld"></span><span><b id="nOld"></b> <span id="uOld"></span></span></h3><div class="chips" id="cOld" tabindex="0" role="group" aria-label="Tokens of the chosen language, GPT-4 tokenizer"></div></div>
+      <div class="pane"><h3><span id="hNow"></span><span><b id="nNow"></b> <span id="uNow"></span></span></h3><div class="chips" id="cNow" tabindex="0" role="group" aria-label="Tokens of the chosen language, GPT-4o tokenizer"></div></div>
+    </div>
+    <div class="legend">
+      <span><span class="swatch" style="background:#dbeafe"></span><span class="swatch" style="background:#e2e8f0"></span>one token each, in two colours so that you can see the cuts</span>
+      <span><span class="swatch" style="background:#fecaca"></span>letters that were cut themselves, with the number of tokens they took</span>
+    </div>
+    <div class="kpis" id="kpis" style="margin-top:12px"></div>
+    <p class="note" id="lookNote"></p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>All thirty, against English</h2>
+      <p class="note" style="margin:0 0 8px">
+        All 30 articles of the declaration: tokens needed, compared with English. Tap a row to load that language above.
+      </p>
+      <div class="legend">
+        <span><svg width="12" height="12" aria-hidden="true" style="vertical-align:-2px"><circle cx="6" cy="6" r="4.5" fill="#fff" stroke="#f47230" stroke-width="2"/></svg> GPT-4 tokenizer</span>
+        <span><svg width="12" height="12" aria-hidden="true" style="vertical-align:-2px"><circle cx="6" cy="6" r="5" fill="#257de0"/></svg> GPT-4o tokenizer</span>
+      </div>
+      <div class="chart" id="cAll"><svg viewBox="0 0 520 612" role="img" aria-label="Tokens compared with English for 30 languages and two tokenizers. The same numbers are in the table of Step 1."></svg><div class="tip"></div></div>
+    </div>
+    <div class="stack" style="min-width:0">
+    <div class="card">
+      <h2>Where the gap comes from</h2>
+      <p class="note" style="margin:0 0 8px">
+        <span id="whyName"></span>, all 30 articles. Is the translation longer, do its letters take more bytes, or does the tokenizer merge less? 1 means the same as English.
+      </p>
+      <div class="tblwrap"><table class="num tight" id="tWhy" style="min-width:0"></table></div>
+    </div>
+    <div class="card">
+      <h2>Your bill and your window</h2>
+      <p class="note" style="margin:0 0 10px">
+        Put in what your prompt needs in English. The price and the limits are yours to set: the ones shown are examples and
+        not a quote from any vendor. The page assumes that your text behaves like the declaration.
+      </p>
+      <div class="ctl"><span class="lbl">ENGLISH PROMPT</span><input type="number" id="iTok" min="1" max="10000000" step="1" value="1000" style="width:120px" aria-label="Tokens per request in English" oninput="renderBill()" /><span class="note" style="margin:0">tokens per request</span></div>
+      <div class="ctl"><span class="lbl">REQUESTS</span><input type="number" id="iReq" min="1" max="1000000000" step="1" value="100000" style="width:120px" aria-label="Requests per month" oninput="renderBill()" /><span class="note" style="margin:0">per month</span></div>
+      <div class="ctl"><span class="lbl">PRICE</span><input type="number" id="iPrice" min="0" max="1000" step="0.01" value="1" style="width:120px" aria-label="Dollars per million tokens" oninput="renderBill()" /><span class="note" style="margin:0">dollars per million tokens</span></div>
+      <div class="ctl"><span class="lbl">CONTEXT WINDOW</span><input type="number" id="iWin" min="1" max="100000000" step="1" value="128000" style="width:120px" aria-label="Context window in tokens" oninput="renderBill()" /><span class="note" style="margin:0">tokens read at once</span></div>
+      <div class="tblwrap"><table class="num tight" id="tBill"></table></div>
+      <p class="note" id="billNote"></p>
+    </div>
+    </div>
+  </div>
+</section>
+
+<section id="und" class="stack hidden">
+
+  <div class="card">
+    <p style="margin:0">
+      Every token count here was measured with OpenAI's own
+      <a href="https://github.com/openai/tiktoken" rel="noopener">tiktoken</a> library, version 0.14.0. Nothing is
+      simulated. Other companies use other tokenizers with other lists, so their numbers will be different.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 1 &mdash; What a token is, and what I counted</h3>
+    <p>
+      A language model does not read letters. A <b>tokenizer</b> first cuts the text into <b>tokens</b>, pieces
+      taken from a fixed list called the <b>vocabulary</b>. The price, the length limit and the work per answer are then all counted in
+      tokens. To compare languages I needed the same text in each of them, and the Universal Declaration of Human Rights exists in
+      hundreds. I took its 30 articles in 30 languages, without the preamble and the headings, and counted them with two
+      tokenizers. tiktoken assigns the first one, <code>cl100k_base</code>, to GPT-4, and the second, <code>o200k_base</code>, to
+      GPT-4o and GPT-5. With the second one the English text is <span data-v="enNow">1,524</span> tokens and the Hindi text is
+      <span data-v="hiNow">2,421</span>.
+    </p>
+    <div class="tblwrap"><table class="num wide" id="tMain"></table></div>
+    <p class="note">
+      Text: <a href="https://efele.net/udhr/" rel="noopener">UDHR in XML</a>, the project that used to be hosted by Unicode,
+      downloaded on 1 January 2027. It complements the translations collected by the
+      <a href="https://www.ohchr.org/en/human-rights/universal-declaration/universal-declaration-human-rights/about-universal-declaration-human-rights-translation-project" rel="noopener">UN
+      Human Rights Office</a>. On terms it says: "The UDHR and all its translations are obviously part of our commons." I found no separate
+      licence file. In all 30 files every article has the same number of paragraphs as in English. A character here means a Unicode code point.
+      <span id="amhNote"></span>
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 2 &mdash; Some letters start at one byte and others at three</h3>
+    <p>
+      Computers store text as <b>bytes</b>, numbers from 0 to 255. In UTF-8, the usual way to do it, an English letter takes
+      one byte, a Russian letter takes two, and a Hindi or Chinese one takes three. These tokenizers begin
+      with single bytes and merge neighbours step by step. So before the first merge the English text stands at <span data-v="enBytes">8,286</span>
+      bytes and the Hindi text at <span data-v="hiBytes">22,495</span>, although they have about the same number of characters. Hindi
+      starts <span data-v="hiStart">2.71</span> times behind and has to merge its way back. Drag "merging done" to 0 on the Look tab to see this starting point.
+    </p>
+    <div class="tblwrap"><table class="num tight" id="tBytes"></table></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 3 &mdash; The list is public, and most of it is Latin letters</h3>
+    <p>
+      Two neighbours can only merge if the result is on the list. A piece gets onto the list by being common in the text
+      the list was built from. OpenAI does not say what that text was, but the finished list is public, so I
+      counted it. Of the <span data-v="listOld">100,256</span> entries in the GPT-4 list, <span data-v="latinOld">89,825</span> are made of Latin letters and
+      <span data-v="devaOld">23</span> of Devanagari, the letters of Hindi and Marathi. Georgian has <span data-v="geoOld">0</span>. With no entry that holds a whole Georgian
+      letter, one letter costs <span data-v="geOldPer">1.86</span> tokens on average. The GPT-4o list has <span data-v="geoNow">2,120</span> Georgian entries, and the same
+      text drops from <span data-v="geOld">17,268</span> tokens to <span data-v="geNow">2,561</span>.
+    </p>
+    <div class="tblwrap"><table class="num tight" id="tList"></table></div>
+    <p class="note">
+      The rows count entries that are whole characters and whose letters all belong to one script. Entries with only digits,
+      punctuation or spaces, and entries that hold part of a letter, are in the total but in no row.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 4 &mdash; A longer translation, or a worse tokenizer?</h3>
+    <p>
+      A translation is not as long as the original, so a raw token count mixes two things, but they can be taken apart exactly. Tokens are characters,
+      times bytes per character, times tokens per byte. Compared with English that gives three factors, which
+      multiply back to the total. For Hindi with the GPT-4o tokenizer they are <span data-v="hiLen">1.04</span> for length,
+      <span data-v="hiSto">2.60</span> for storage and <span data-v="hiMer">0.59</span> for merging, and together
+      <span data-v="hiX">1.59</span>. So the Hindi text is hardly longer. Its three-byte letters put it behind, and merging wins back only part of that. In Lao the
+      length is <span data-v="loLen">0.98</span>, and a merging factor of <span data-v="loMer">3.39</span> says that merging hardly happens.
+    </p>
+    <div class="tblwrap"><table class="num wide" id="tFactor"></table></div>
+    <p class="note">
+      A merging factor below 1 means that the tokenizer packs more bytes into a token than it does in English. Be careful with the length column. A Chinese
+      character holds much more than a Latin letter, so length only compares fairly between alphabets.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 5 &mdash; The same words in two alphabets</h3>
+    <p>
+      There is a cleaner test. Serbian is written in Cyrillic and in Latin letters, and the collection has both. I
+      converted the Cyrillic text letter by letter, and <span data-v="srPairs">48</span> of the 50 paragraphs came out identical to
+      the Latin text. In those paragraphs the words are the same, so no translator can explain a difference. The GPT-4 tokenizer
+      needs <span data-v="srCyrOld">4,089</span> tokens for the Cyrillic version and <span data-v="srLatOld">2,837</span> for the Latin one,
+      which is <span data-v="srXOld">1.44</span> times as many. With the GPT-4o tokenizer the gap shrinks to <span data-v="srXNow">1.14</span> times. That is the price of the
+      alphabet alone, measured in one language.
+    </p>
+    <div class="tblwrap"><table class="num tight" id="tSerb"></table></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 6 &mdash; Who gained from the newer tokenizer</h3>
+    <p>
+      Count one text with both tokenizers, and the text cannot be the reason for the change. Armenian now needs <span data-v="hyGain">6.96</span>
+      times fewer tokens, Gujarati <span data-v="guGain">4.97</span> times and Hindi <span data-v="hiGain">3.45</span> times. English went from
+      <span data-v="enOld">1,525</span> tokens to <span data-v="enNow">1,524</span>. It gained nothing and still has the lowest count of the thirty.
+      Lao improved only <span data-v="loGain">1.15</span> times, and Tamazight, a language of Morocco, needs exactly <span data-v="zgNow">13,964</span> tokens
+      with either one. The newer list has <span data-v="laoList">2</span> entries in Lao letters and <span data-v="tifList">0</span> in Tifinagh, the letters of Tamazight.
+      "Better at other languages" means the languages that got onto the list.
+    </p>
+    <div class="tblwrap"><table class="num tight" id="tGain"></table></div>
+    <p class="note">
+      The last column is from OpenAI's <a href="https://openai.com/index/hello-gpt-4o/" rel="noopener">GPT-4o announcement</a>, which compared the two
+      tokenizers on one short greeting in 20 languages. 17 of those are among my thirty. My text is longer and more formal, and the order comes out much the same.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 7 &mdash; The old rule cut Hindi words at every vowel sign</h3>
+    <p>
+      Before any merging, a fixed rule splits the text into words, and no merge may cross a split. In Hindi a vowel after a consonant
+      is a sign attached to that consonant, and Unicode files such signs under "marks" and not under "letters". The GPT-4 rule says that
+      a word is a run of letters, so it cuts <span class="foreign" id="wWord"></span>, "rights", into <b id="wOldN"></b> pieces: <span class="foreign" id="wOld"></span>. The GPT-4o rule
+      lets marks belong to a word, so the word stays whole. To see what that is worth I swapped the parts. The old list with the new rule needs
+      <span data-v="swA">8,345</span> tokens for Hindi, almost the same as the old <span data-v="hiOld">8,350</span>, because only <span data-v="joinOld">1</span> entry of the old list
+      joins such a letter and a sign. The new list has <span data-v="joinNow">3,353</span>, but with the old rule it still needs <span data-v="swB">4,792</span>.
+      Only both together reach <span data-v="hiNow">2,421</span>.
+    </p>
+    <div class="tblwrap"><table class="num tight" id="tSwap"></table></div>
+    <p class="note">The two middle columns are tokenizers that nobody ships. I put them together from the real lists and the real rules to separate the two causes.</p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 8 &mdash; Two texts that look the same, and one costs 2.31 times as much</h3>
+    <p>
+      Unicode can store an accented letter as one character, or as a plain letter followed by an accent, and on screen the two look the
+      same. The Vietnamese file in the collection stores many accents separately. As published it takes <span data-v="viRaw">5,414</span>
+      tokens with the GPT-4o tokenizer, and after joining the accents it takes <span data-v="viNow">2,348</span>, a factor of <span data-v="viX">2.31</span> that no reader
+      can see. Korean is the extreme: with its syllables stored as separate parts, the text goes from <span data-v="koNow">2,119</span>
+      tokens to <span data-v="koRaw">20,953</span>. The joined form is called <b>NFC</b>, and converting to it is one line of code. I converted every text on this page before counting.
+    </p>
+    <div class="tblwrap"><table class="num tight" id="tForm"></table></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 9 &mdash; Did I just pick bad cases?</h3>
+    <p>
+      I chose the thirty languages, so you should not have to trust the choice. The collection holds <span data-v="allFiles">533</span> files. In
+      <span data-v="allN">463</span> of them all 30 articles are there, each with as many paragraphs as in English, and I counted every one.
+      With the GPT-4o tokenizer the median, the one in the middle, needs <span data-v="allMed">1.90</span> times as many tokens as English. <span data-v="allTwo">200</span> need
+      at least twice as many, and <span data-v="allFive">15</span> at least five times. Only <span data-v="allCheap">2</span> need fewer than English. For
+      <span data-v="allSame">7</span> of them the newer tokenizer is no better than the old one.
+    </p>
+    <div class="tblwrap"><table class="num tight" id="tAll"></table></div>
+    <p class="note">
+      These are translations and not people: <span data-v="allLangs">391</span> languages, some with several versions, each version counted once whatever the number of speakers.
+      <a href="https://arxiv.org/abs/2305.15425" rel="noopener">Petrov et al. (2023)</a> described the effect before me and report "differences up to 15 times in
+      some cases". <a href="https://arxiv.org/abs/2305.13707" rel="noopener">Ahia et al. (2023)</a> studied what it does to prices and results in 22 languages.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 10 &mdash; What it does to a bill, a window and a rule of thumb</h3>
+    <p>
+      When you pay per token, the bill grows by the same factor. A prompt that costs $100 in English costs $<span data-v="billHi">159</span>
+      in Hindi and $<span data-v="billBo">956</span> in Tibetan. The <b>context window</b>, the most a model can read at once, shrinks by it. 128,000
+      tokens hold the thirty articles <span data-v="fitEn">83</span> times in English, <span data-v="fitHi">52</span> times in Hindi and <span data-v="fitLo">8</span> times in Lao.
+      An answer limit of 500 tokens is room for about <span data-v="outEn">2,715</span> characters of English and <span data-v="outLo">276</span> of Lao, so an answer
+      that fits in one language is cut off in another. The <a href="day2-tokens.html">rule of thumb</a> of four characters to a token is meant
+      for English, and for Lao it guesses <span data-v="guessLo">86%</span> too low.
+    </p>
+    <div class="tblwrap"><table class="num wide" id="tUse"></table></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Step 11 &mdash; What I do with this</h3>
+    <p>
+      You cannot change the tokenizer of a model that you rent, but you can stop being surprised by it. The trouble usually starts with limits and budgets
+      that were set while testing in English and then used for everybody. The factor for your own text is easy to measure, and the code for it is
+      the first step of the Build tab. This list is advice and not a result.
+    </p>
+    <ul class="plain">
+      <li><b>Count with the tokenizer of the model you use,</b> on text that your own users wrote. Do not divide characters by four.</li>
+      <li><b>Convert to NFC first.</b> It costs nothing, and for the Vietnamese file here it more than halved the count.</li>
+      <li><b>Set limits per language.</b> That covers the longest answer, the history you keep and the size of the chunks you search.</li>
+      <li><b>Budget per language.</b> An average over all users hides the ones whose text costs three times as much.</li>
+      <li><b>Check the tokenizer before you choose a model</b> for a language that is rare online. Between these two it made a difference of up to seven times.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0">What this page does not cover</h3>
+    <ul class="plain">
+      <li>Tokenizers from other companies. The method carries over and the numbers do not.</li>
+      <li>Your kind of text. This is one formal, legal text. Chat, code, names and mixed languages behave differently.</li>
+      <li>The translator. Two Maori translations in the collection need <span data-v="miA">3,597</span> and <span data-v="miB">2,979</span> tokens, so the wording alone can move a count by about a fifth.</li>
+      <li>Quality. I did not run any model, and needing more tokens is not the same as being understood badly.</li>
+      <li>Hindi and other languages typed in Latin letters, as many people do in chat.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="build" class="stack hidden">
+  <div class="card">
+    <h3 style="margin-top:0">Step 1 &mdash; Count any text with the real tokenizer</h3>
+    <p>This is all you need for your own text. Install the library with <code>pip install tiktoken</code>. It downloads each list once and keeps it. The comments show what it printed for me.</p>
+    <pre id="pyCount">import tiktoken, unicodedata
+
+old = tiktoken.get_encoding("cl100k_base")      # GPT-4
+new = tiktoken.get_encoding("o200k_base")       # GPT-4o, GPT-5
+
+def count(text):
+    text = unicodedata.normalize("NFC", text)   # join letters and accents first
+    return len(old.encode(text)), len(new.encode(text))
+
+print(count("Everyone has the right to education."))
+print(count("प्रत्येक व्यक्ति को शिक्षा का अधिकार है ।"))
+# (7, 7)
+# (40, 10)</pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 2 &mdash; Get the same text in many languages</h3>
+    <p>The collection is one XML file per translation. I keep the paragraphs of the 30 articles and drop the title, the preamble, the headings and the notes. Some files carry a translator's introduction, and counting it would make that language look worse than it is.</p>
+    <pre id="pyText">import unicodedata, urllib.request
+import xml.etree.ElementTree as ET
+
+NS = "{http://efele.net/udhr}"
+
+def articles(code):                             # "eng", "hin", "lao", "cmn_hans", ...
+    url = f"https://efele.net/udhr/d/udhr_{code}.xml"
+    root = ET.fromstring(urllib.request.urlopen(url).read())
+    lines = [" ".join("".join(p.itertext()).split())
+             for a in root.iter(NS + "article") for p in a.iter(NS + "para")]
+    return unicodedata.normalize("NFC", "\n".join(lines))
+
+for code in ("eng", "hin"):
+    text = articles(code)
+    print(code, len(text), len(text.encode("utf-8")))
+# eng 8276 8286
+# hin 8627 22495</pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 3 &mdash; Letters to bytes</h3>
+    <p>From here to Step 7 it is the code that runs this page. UTF-8 uses one byte below 128, two below 2,048, three below 65,536 and four above that. Most scripts of South and East Asia are in the three-byte range.</p>
+    <pre id="codeBytes"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 4 &mdash; The rule that splits the text first</h3>
+    <p>Each tokenizer has its own rule, written as a regular expression. <code>\p{L}</code> means any letter and <code>\p{M}</code> any attached mark. Look for <code>\p{M}</code>: the old rule never mentions it, and that is what cut the Hindi words.</p>
+    <pre id="codeRule"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 5 &mdash; Merge neighbours until nothing fits</h3>
+    <p>Start with every byte on its own. Look up each pair of neighbours in the list, merge the pair that stands earliest in the list, and repeat. This is called byte pair encoding. The <code>share</code> argument is only there for the slider, which stops part of the way.</p>
+    <pre id="codeMerge"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 6 &mdash; Show tokens that are not whole letters</h3>
+    <p>A token can end in the middle of a letter, and half a letter cannot be drawn. So I collect tokens until the cut falls between two letters. A group of one is a normal token. A larger group holds letters that were cut, and the page paints it red.</p>
+    <pre id="codeGroup"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 7 &mdash; Separate the length from the tokenizer</h3>
+    <p>Three divisions against English. They multiply back to the total exactly, because the characters and the bytes cancel out. The bill and the window use the same ratio.</p>
+    <pre id="codeFactor"></pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Step 8 &mdash; Put the old list together with the new rule</h3>
+    <p>tiktoken can build a tokenizer from any list and any rule. That is enough to find out which of the two changes helped. This continues the code of Steps 1 and 2.</p>
+    <pre id="pySwap">def mix(list_of, rule_of):
+    return tiktoken.Encoding("mix", pat_str=rule_of._pat_str,
+                             mergeable_ranks=list_of._mergeable_ranks, special_tokens={})
+
+text = articles("hin")
+for name, enc in [("old list, old rule", old), ("old list, new rule", mix(old, new)),
+                  ("new list, old rule", mix(new, old)), ("new list, new rule", new)]:
+    print(name, len(enc.encode(text)))
+# old list, old rule 8350
+# old list, new rule 8345
+# new list, old rule 4792
+# new list, new rule 2421</pre>
+  </div>
+  <div class="card">
+    <h2>Self-check</h2>
+    <p class="note" style="margin:0 0 10px">
+      Running in your browser now. The cuts this page makes are compared with the cuts that tiktoken made.
+    </p>
+    <div id="selftest"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap" style="padding-top:0;padding-bottom:0">
+    <p style="margin:0">
+      AIFromZero &middot; Day 86 &middot; Tokens by language. Counted with tiktoken 0.14.0 on the Universal Declaration of Human Rights.
+      Related: <a href="day2-tokens.html">tokens</a>,
+      <a href="day12-tokenization.html">tokenization</a>,
+      <a href="day8-context-window.html">the context window</a>.
+    </p>
+  </div>
+</footer>
+</div>
+
+<script>
+// ===== ENGINE:BEGIN =====
+// ======================================================================
+// TOKENS BY LANGUAGE
+//
+// The tables at the top are measurements, made with tiktoken 0.14.0 on the
+// 30 articles of the Universal Declaration of Human Rights in NFC form.
+// The code below them is a working tokenizer: bytes, splitting rule, merges.
+// It carries only the entries of the two real lists that the thirty versions
+// of Article 1 ever look up, so it is exact for those texts and not meant
+// for any other. "old" is cl100k_base (GPT-4), "now" is o200k_base (GPT-4o).
+// ======================================================================
+const ENGINE = (() => {
+  // code, name, own name, language tag, script, then for all 30 articles: characters, bytes,
+  // tokens with the old list, tokens with the new one. Then Article 1: the size in bytes of every
+  // token tiktoken made (base 36), old and new, and the text.
+  const LANGS = [
+    ["eng", "English", "English", "en", "Latin", 8276, 8286, 1525, 1524, "3674554638471548574b4748483273841", "3674554638471548574b4748483273841", "All human beings are born free and equal in dignity and rights. They are endowed with reason and conscience and should act towards one another in a spirit of brotherhood."],
+    ["spa", "Spanish", "Español", "es", "Latin", 9264, 9418, 2249, 1868, "54426224432353542921445734325151684555454461", "54684272835429214457372b16843435454461", "Todos los seres humanos nacen libres e iguales en dignidad y derechos y, dotados como están de razón y conciencia, deben comportarse fraternalmente los unos con los otros."],
+    ["fra", "French", "Français", "fr", "Latin", 9305, 9734, 2407, 2016, "134344436433322354337145433733b3832443447533433541", "4478367343354337145433733b385447475373841", "Tous les êtres humains naissent libres et égaux en dignité et en droits. Ils sont doués de raison et de conscience et doivent agir les uns envers les autres dans un esprit de fraternité."],
+    ["deu_1996", "German", "Deutsch", "de", "Latin", 9411, 9548, 2537, 1976, "49554732324354414545444542147453334323832221", "49554735243581454522445434745364538631", "Alle Menschen sind frei und gleich an Würde und Rechten geboren. Sie sind mit Vernunft und Gewissen begabt und sollen einander im Geist der Brüderlichkeit begegnen."],
+    ["tur", "Turkish", "Türkçe", "tr", "Latin", 8009, 8659, 3084, 2309, "133632312322343436222523133344322233433344422322231453332231", "1692312343437642551333413453376862342134833431", "Bütün insanlar hür, haysiyet ve haklar bakımından eşit doğarlar. Akıl ve vicdana sahiptirler ve birbirlerine karşı kardeşlik zihniyeti ile hareket etmelidirler."],
+    ["vie", "Vietnamese", "Tiếng Việt", "vi", "Latin", 8639, 11835, 4236, 2348, "142323136533319413424321223337431412314363319243244223242623424343423243262422122311", "14569537953463556748124497963244454265467756566761", "Tất cả mọi người sinh ra đều được tự do và bình đẳng về nhân phẩm và quyền. Mọi con người đều được tạo hoá ban cho lý trí và lương tâm và cần phải đối xử với nhau trong tình bằng hữu."],
+    ["ind", "Indonesian", "Bahasa Indonesia", "id", "Latin", 9832, 9832, 2925, 2238, "326443422443125224422551232422213244143452353555643253321", "3264434224a544422551742233245434554225556455351", "Semua orang dilahirkan merdeka dan mempunyai martabat dan hak-hak yang sama. Mereka dikaruniai akal dan hati nurani dan hendaknya bergaul satu sama lain dalam semangat persaudaraan."],
+    ["swh", "Swahili", "Kiswahili", "sw", "Latin", 7841, 7841, 3020, 2173, "132323132411423232234112323132333233122243443531", "135515231423543512354263531643443531", "Watu wote wamezaliwa huru, hadhi na haki zao ni sawa. Wote wamejaliwa akili na dhamiri, hivyo yapasa watendeane kindugu."],
+    ["yor", "Yoruba", "Yorùbá", "yo", "Latin", 9426, 14032, 7040, 4799, "2223121332222221121313232121213223232322232312321221212121343323231212123313132222122243412212431242212121222131321121", "1542133244313313254242523234232312334421334332534233313134546341221244623242483121", "Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba. Wọ́n ní ẹ̀bùn ti làákàyè àti ti ẹ̀rí‐ọkàn, ó sì yẹ kí wọn ó máa hùwà sí ara wọn gẹ́gẹ́ bí ọmọ ìyá."],
+    ["quy", "Quechua (Ayacucho)", "Runasimi", "quy", "Latin", 9653, 9675, 3748, 3356, "121422224142424624212215222232313312242122222141423125432322323224423342241", "1214422414242464221415422143133124221222221414233414323252322622334441", "Lliw runakunam nacesqanchikmantapacha libre kanchik, lliw derechonchikpipas iguallataqmi kanchik. Yuyayniyoq kasqanchikraykum hawkalla aylluntin hina kawsayta debenchik llapa runakunawan."],
+    ["rus", "Russian", "Русский", "ru", "Cyrillic", 9360, 17295, 3980, 2131, "22252234444544443614435249246239221343446744334262394544635428992332223681", "697cd83783bf837617566b437643dd63j9b372981", "Все люди рождаются свободными и равными в своем достоинстве и правах. Они наделены разумом и совестью и должны поступать в отношении друг друга в духе братства."],
+    ["kat", "Georgian", "ქართული", "ka", "Georgian", 9288, 25370, 17268, 2561, "211221212121121212121212121211212121212121211212121212121212121211212112121212121211221211212121212121121212121212121212112121121212121212121212111212121121212121212121212121121212121121122121212112121121212121212121121211212121212121212121211212121212121121212121121212121122121212112121122121211212121212121212121212121211", "369p4369m97a99jdc37gc1aa6fd4697a937jcjd736c43ca666c1", "ყოველი ადამიანი იბადება თავისუფალი და თანასწორი თავისი ღირსებითა და უფლებებით. მათ მინიჭებული აქვთ გონება და სინდისი და ერთმანეთის მიმართ უნდა ექცეოდნენ ძმობის სულისკვეთებით."],
+    ["hye", "Armenian", "Հայերեն", "hy", "Armenian", 8783, 16379, 16375, 2354, "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111", "244d58595744b7482e5ha2bb78e5331233426935268b642", "Բոլոր մարդիկ ծնվում են ազատ ու հավասար իրենց արժանապատվությամբ ու իրավունքներով։ Նրանք ունեն բանականություն ու խիղճ և միմյանց պետք է եղբայրաբար վերաբերվեն։"],
+    ["arb", "Arabic", "العربية", "ar", "Arabic", 5942, 10767, 4135, 1847, "2423222524322411232222225522423422221322322223241132241123222223232423222232211234252241", "269b3444546576278175245634445445567474727241", "يولد جميع الناس أحرارًا متساوين في الكرامة والحقوق. وقد وهبوا عقلاً وضميرًا وعليهم أن يعامل بعضهم بعضًا بروح الإخاء."],
+    ["urd", "Urdu", "اردو", "ur", "Arabic", 7559, 13427, 6599, 2345, "22432242124343222332231132224311324234211121111111211113211211212434322322221112112111111132311113211211322322211311341131131211141132322232221112112111111", "8b9793525d5b9972b367752495257b7b59b72534297242", "تمام انسان آزاد اور حقوق و عزت کے اعتبار سے برابر پیدا ہوئے ہیں۔ انہیں ضمیر اور عقل ودیعت ہوئی ہے۔ اس لئے انہیں ایک دوسرے کے ساتھ بھائی چارے کا سلوک کرنا چاہیئے۔"],
+    ["hin", "Hindi", "हिन्दी", "hi", "Devanagari", 8627, 22495, 8350, 2421, "32134332151334331213213133121515133434513345131351215145133516333134351334651514211213135151313215133133135135151343315146515142131343351331351513151215134331514331351514333315151121", "3676c7a37j67gad9df67d6m74jg37gc3773m77793ja397a7496dg4", "सभी मनुष्यों को गौरव और अधिकारों के मामले में जन्मजात स्वतन्त्रता और समानता प्राप्त है । उन्हें बुद्धि और अन्तरात्मा की देन प्राप्त है और परस्पर उन्हें भाईचारे के भाव से बर्ताव करना चाहिए ।"],
+    ["mar", "Marathi", "मराठी", "mr", "Devanagari", 9131, 24677, 9280, 3001, "3351451213315135133135132121451333631351313151513343514635151331435131215151313511315151333151512135133142132151515121321513315135133133131315151333133515121331321335151513315135133121321435131", "39a6md63pd4acdp34djd1acg3c4739663c3a66a14m736664666fa66436791", "सर्व मानवी व्यक्ति जन्मतःच स्वतंत्र आहेत व त्यांना समान प्रतिष्ठा व समान अधिकार आहेत. त्यांना विचारशक्ति व सदसविद्वेकबुद्धि लाभलेली आहे. व त्यांनी एकमेकांशी बंधुत्याच्या भावनेने आचरण करावे."],
+    ["ben", "Bengali", "বাংলা", "bn", "Bengali", 7687, 20763, 9357, 2598, "212121513151212131515121321513312151313515133121213121515131512133135121512121313321315121333151321312121312121513312131312121351312121332131213312133331512133151512121512121212131321215131512133121321313331215121", "69gmc76769a7cgd96a3ja6a4c3a14636a6373a6g466c363739g76ad3", "সমস্ত মানুষ স্বাধীনভাবে সমান মর্যাদা এবং অধিকার নিয়ে জন্মগ্রহণ করে। তাঁদের বিবেক এবং বুদ্ধি আছে; সুতরাং সকলেরই একে অপরের প্রতি ভ্রাতৃত্বসুলভ মনোভাব নিয়ে আচরণ করা উচিত।"],
+    ["tam", "Tamil", "தமிழ்", "ta", "Tamil", 10485, 29267, 14624, 3559, "212151213315151515121331212121321331321215151212121212131512151515121213131212151213312151515132131312151212121513213312121212121215121313121215121331512121215121213213312121512121515121213213312121512151212121331212151212151213131212151213312132121321212121321213312121212131212151321331212151513312121513212121512133121215132131", "3366a66c73c46f96a9c91m7cf1769f79i1m4669f79c6f79966gi1m79636c76373694c9g6c6p1", "மனிதப் பிறிவியினர் சகலரும் சுதந்திரமாகவே பிறக்கின்றனர்; அவர்கள் மதிப்பிலும், உரிமைகளிலும் சமமானவர்கள், அவர்கள் நியாயத்தையும் மனச்சாட்சியையும் இயற்பண்பாகப் பெற்றவர்கள். அவர்கள் ஒருவருடனொருவர் சகோதர உணர்வுப் பாங்கில் நடந்துகொள்ளல் வேண்டும்."],
+    ["tel", "Telugu", "తెలుగు", "te", "Telugu", 8753, 23943, 15446, 4051, "21212121212121212121212121212121212121312121212121213121212121212121212121212121312121212121312121212121212121212121213121212121212121213121212121212113121212131212121212112121212121212131212121212121212121212121312121212121212131212121212121212121212121312121212121212121212121211", "936966936d364636663976321a3c6976697691da5131362136a963633736364663363976933391", "ప్రతిపత్తిస్వత్వముల విషయమున మానవులెల్లరును జన్మతః స్వతంత్రులును సమానులును నగుదురు. వారు వివేచన-అంతఃకరణ సంపన్నులగుటచే పరస్పరము భ్రాతృభావముతో వర్తింపవలయును."],
+    ["guj", "Gujarati", "ગુજરાતી", "gu", "Gujarati", 7850, 20916, 13170, 2652, "212121212121212121312121312121212121212121312121212121213121212131212121213121212121213121212121212121312121312121213121213121131212121212121213121212121212121212131212131212121212121312121312131212131212121213121212121213121212121212121213121212121212131212121212121312121211", "96813ad9643933da6d6a3ca76a71a3cg393aa39a7ag793a396a39c19a31", "પ્રતિષ્ઠા અને અધિકારોની દૃષ્ટિએ સર્વ માનવો જન્મથી સ્વતંત્ર અને સમાન હોય છે. તેમનામાં વિચારશક્તિ અને અંતઃકરણ હોય છે અને તેમણે પરસ્પર બંધુત્વની ભાવનાથી વર્તવું જોઇએ."],
+    ["tha", "Thai", "ไทย", "th", "Thai", 7319, 21475, 7053, 3035, "3332133333333333333333333333333333321333633336333213331336333213333313333332131363333333333333213213331333333321333333333633333333633333332133332133", "6336ccc3633669633369666363631663636631969d6c6936ca633366669c633636c33639", "มนุษย์ทั้งหลายเกิดมามีอิสระและเสมอภาคกันในเกียรติศักด[เกียรติศักดิ์]และสิทธิ ต่างมีเหตุผลและมโนธรรม และควรปฏิบัติต่อกันด้วยเจตนารมณ์แห่งภราดรภาพ"],
+    ["lao", "Lao", "ລາວ", "lo", "Lao", 8072, 23504, 16891, 14638, "212121212111121212121212121212121111212121212121211212121121111111211111112121212111121212121212121212121212121121212112121212121211112121212121212121212121212121212121212121212121121211112121212111121211112111112121212121211112121212121111212111121212121212121212121211111112121211112121212121211112111121211", "212132121212121212132121212121212121212132121121212112121212121213212132132132121212121212121212112121211321212121212121212121321212121212121212121212121212132121121212121212121212121212112121212121212121321212121212121212121212121212121213212121212132132132121212132121211", "ມະນຸດເກີດມາມີສິດເສລີພາບ ແລະ ສະເໝີໜ້າກັນໃນທາງກຽດຕິສັກ ແລະ ທາງສິດດ້ວຍມະນຸດມີສະຕິສຳປັດຊັນຍະ(ຮູ້ດີຮູ້ຊົ່ວ)ແລະມີມະໂນທຳຈື່ງຕ້ອງປະພຶດຕົນຕໍ່ກັນໃນທາງພີ່ນ້ອງ."],
+    ["mya", "Burmese", "မြန်မာ", "my", "Myanmar", 12318, 35050, 23944, 6407, "21212121212121212121211212121211212121212121212121211212121212121212121212121212121121212121212121212121111121212121212121212121212121211212121212121212121212121212121212121211212121212121212121211111212121212121212121212121212121211212121212121211111212121212121212121111121212121212121212121121212121212121212121211212121212121212121121212121212121211212121212121212112121212121212121212121212111112121212121212121212121211212121212121212121212112121212121212121211111212121212121212121212121212121212121111111", "339994333436369313333363369493f34333336369433939c69493f37633666cd93466c2146966433636931333697936736949c963466c946969436693463369393933", "လူတိုင်းသည် တူညီ လွတ်လပ်သော ဂုဏ်သိက္ခာဖြင့် လည်းကောင်း၊ တူညီလွတ်လပ်သော အခွင့်အရေးများဖြင့် လည်းကောင်း၊ မွေးဖွားလာသူများ ဖြစ်သည်။ ထိုသူတို့၌ ပိုင်းခြား ဝေဖန်တတ်သော ဉာဏ်နှင့် ကျင့်ဝတ် သိတတ်သော စိတ်တို့ရှိကြ၍ ထိုသူတို့သည် အချင်းချင်း မေတ္တာထား၍ ဆက်ဆံကျင့်သုံးသင့်၏။"],
+    ["bod", "Tibetan", "བོད་སྐད་", "bo", "Tibetan", 9763, 28875, 20025, 14565, "21211112121212121212121212121212121211111112121212121212121212121111111212121212121212121212121212121212121212121212121212121121212121212121212121212121212121211112121212121212121212121212121211212121212121212121212111121212121212121111212121111212121212121212121212121212121212121212121212121212121212121212121212121212111121212121212121121212121212121212121212121212121212121212121212121212121212121212121111212121211112121212121212121212121212121212121212121111212111111121212121111212121212121212121212111121212121212121212121212121", "21212121515121212151212135121212121512121351512121213512151212151351215121212135121212121121215121212151215121215121215121215121512121512121121215121215121512121215121511221512121512151321512121512121312215121212131221215121351213512121512121212112151212121512151212151212121512135121212151512151212121512121512121512135121212131221215121512121212151212151215121215132121512121331251212121", "འགྲོ་བ་མིའི་རིགས་རྒྱུད་ཡོངས་ལ་སྐྱེས་ཙམ་ཉིད་ནས་ཆེ་མཐོངས་དང༌། ཐོབ་ཐངགི་རང་དབང་འདྲ་མཉམ་དུ་ཡོད་ལ། ཁོང་ཚོར་རང་བྱུང་གི་བློ་རྩལ་དང་བསམ་ཚུལ་བཟང་པོ་འདོན་པའི་འོས་བབས་ཀྱང་ཡོད། དེ་བཞིན་ཕན་ཚུན་གཅིག་གིས་གཅིག་ལ་བུ་སྤུན་གྱི་འདུ་ཤེས་འཛིན་པའི་བྱ་སྤྱོད་ཀྱང་ལག་ལེན་བསྟར་དགོས་པ་ཡིན༎"],
+    ["amh", "Amharic", "አማርኛ", "am", "Ethiopic", 5167, 15403, 15247, 10285, "11111111111111111111111111111111111111111111111111111111111111111111111111111112111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111121111111111111212111111111111111111111111111111", "21212121212121212121212121212121212121212121212121211221212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121212121211221212121121221212121212121212121", "የሰው፡ልጅ፡ሁሉ፡ሲወለድ፡ነጻና፡በክብርና፡በመብትም፡እኩልነት፡ያለው፡ነው።፡የተፈጥሮ፡ማስተዋልና፡ሕሊና፡ስላለው፡አንዱ፡ሌላውን፡በወንድማማችነት፡መንፈስ፡መመልከት፡ይገባዋል።"],
+    ["zgh", "Tamazight (Morocco)", "ⵜⴰⵎⴰⵣⵉⵖⵜ", "zgh", "Tifinagh", 6098, 15560, 13964, 13964, "1111112112212111111111111111211111111111111211111111211111111111111111121112111111111111111111112112111111111111111112112111111111111111111211111111111211111111211111111111111211111111111111211211111111111111121111111111121111111111121111121111122121111111111111111111112111111111111211111121122111111111111121", "1111112112212111111111111111211111111111111211111111211111111111111111121112111111111111111111112112111111111111111112112111111111111111111211111111111211111111211111111111111211111111111111211211111111111111121111111111121111111111121111121111122121111111111111111111112111111111111211111121122111111111111121", "ⴰⵔ ⴷ ⵜⵜⵍⴰⵍⴰⵏ ⵎⵉⴷⴷⵏ ⴳⴰⵏ ⵉⵍⴻⵍⵍⵉⵜⵏ ⵎⴳⴰⴷⴷⴰⵏ ⵖ ⵡⴰⴷⴷⵓⵔ ⴷ ⵉⵣⵔⴼⴰⵏ, ⵢⵉⵍⵉ ⴰⴽⵯ ⴷⴰⵔⵙⵏ ⵓⵏⵍⵍⵉ ⴷ ⵓⴼⵔⴰⴽ, ⵉⵍⵍⴰ ⴼⵍⵍⴰ ⵙⵏ ⴰⴷ ⵜⵜⵎⵢⴰⵡⴰⵙⵏ ⵏⴳⵔⴰⵜⵙⵏ ⵙ ⵜⴰⴳⵎⴰⵜ."],
+    ["cmn_hans", "Chinese (simplified)", "中文", "zh", "Han", 2202, 6508, 2542, 1698, "33333362121333332133333213333213633212133321213333", "63366333336333633333333633336363333", "人人生而自由，在尊严和权利上一律平等。他们赋有理性和良心，并应以兄弟关系的精神相对待。"],
+    ["jpn", "Japanese", "日本語", "ja", "Han, kana", 3367, 10003, 3903, 2873, "321333333333333363336333321213111333333333333333333321333213333333213332132121336335133333333", "33333336336336636333332132133c333633333333333333363333333336336333336663", "すべての人間は、生まれながらにして自由であり、かつ、尊厳と権利とについて平等である。人間は、理性と良心とを授けられており、互いに同胞の精神をもって行動しなければならない。"],
+    ["kor", "Korean", "한국어", "ko", "Hangul", 3723, 9126, 3715, 2119, "2134333132143342133214222132113343312133143331336433312134321213214331321343622363431", "337343346733344334674361734394643343336743337676371", "모든 인간은 태어날 때부터 자유로우며 그 존엄과 권리에 있어 동등하다. 인간은 천부적으로 이성과 양심을 부여받았으며 서로 형제애의 정신으로 행동하여야 한다."]
+  ].map(([code, name, own, tag, script, chars, bytes, old, now, cutsOld, cutsNow, text]) =>
+    ({ code, name, own, tag, script, chars, bytes, old, now, cuts: { old: cutsOld, now: cutsNow }, text }));
+
+  // Entries of the two lists whose letters all belong to one script: old, new.
+  const LISTSIZE = { old: 100256, now: 199998 };
+  const SCRIPTS = [["Latin", 89825, 134745], ["Cyrillic", 729, 14209], ["Arabic", 97, 7872], ["Han", 839, 7397], ["Devanagari", 23, 3914], ["Hangul", 281, 2360], ["Georgian", 0, 2120], ["Bengali", 6, 2070], ["Armenian", 0, 1728], ["Gujarati", 0, 1577], ["Thai", 58, 1543], ["Telugu", 0, 1296], ["Tamil", 3, 962], ["Myanmar", 0, 272], ["Lao", 0, 2], ["Tibetan", 0, 1], ["Ethiopic", 0, 0], ["Tifinagh", 0, 0]];
+  // old list + old rule, old list + new rule, new list + old rule, new list + new rule
+  const SWAP = [["hin", 8350, 8345, 4792, 2421], ["mar", 9280, 9280, 5248, 3001], ["ben", 9357, 9351, 4443, 2598], ["tam", 14624, 14624, 6130, 3559], ["tel", 15446, 15446, 5604, 4051], ["guj", 13170, 13170, 4607, 2652], ["tha", 7053, 7046, 4196, 3035], ["mya", 23944, 23944, 10014, 6407]];
+  // entries that join a Devanagari letter and an attached sign
+  const JOINED = { old: 1, now: 3353 };
+  // characters, bytes, old tokens, new tokens
+  const SERBIAN = { pairs: 48, cyrillic: [7191, 13118, 4089, 2407], latin: [7314, 7500, 2837, 2115] };
+  const FORMS = { vieRaw: [10196, 13103, 6765, 5414], vie: [8639, 11835, 4236, 2348], korParts: [7682, 21003, 19978, 20953], kor: [3723, 9126, 3715, 2119] };
+  const AMHARIC_SPACES = [5167, 13537, 12448, 9347];
+  const MAORI = [3597, 2979];
+  // every translation with all 30 articles and the paragraphs of the English text
+  const ALL = { files: 533, n: 463, languages: 391, median: [2.340984, 1.896982], bins: [[14, 102, 230, 80, 37], [74, 189, 156, 29, 15]],
+                notBetter: 7, cheaper: 2, highest: [18.608525, 18.756562], highestName: "Sanskrit in Grantha letters" };
+  // "times fewer tokens" as printed in OpenAI's GPT-4o announcement
+  const OPENAI = {"guj": 4.4, "tel": 3.5, "tam": 3.3, "mar": 2.9, "hin": 2.9, "urd": 2.5, "arb": 2.0, "rus": 1.7, "kor": 1.7, "vie": 1.5, "cmn_hans": 1.4, "jpn": 1.4, "tur": 1.3, "deu_1996": 1.2, "spa": 1.1, "fra": 1.1, "eng": 1.1};
+
+  const PACKED = {
+    old: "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",
+    now: "ASEAAAABIgEAAAEjAgAAASQDAAABJQQAAAEmBQAAAScGAAABKAcAAAEpCAAAASoJAAABKwoAAAEsCwAAAS0MAAABLg0AAAEvDgAAATAPAAABMRAAAAEyEQAAATMSAAABNBMAAAE1FAAAATYVAAABNxYAAAE4FwAAATkYAAABOhkAAAE7GgAAATwbAAABPRwAAAE+HQAAAT8eAAABQB8AAAFBIAAAAUIhAAABQyIAAAFEIwAAAUUkAAABRiUAAAFHJgAAAUgnAAABSSgAAAFKKQAAAUsqAAABTCsAAAFNLAAAAU4tAAABTy4AAAFQLwAAAVEwAAABUjEAAAFTMgAAAVQzAAABVTQAAAFWNQAAAVc2AAABWDcAAAFZOAAAAVo5AAABWzoAAAFcOwAAAV08AAABXj0AAAFfPgAAAWA/AAABYUAAAAFiQQAAAWNCAAABZEMAAAFlRAAAAWZFAAABZ0YAAAFoRwAAAWlIAAABakkAAAFrSgAAAWxLAAABbUwAAAFuTQAAAW9OAAABcE8AAAFxUAAAAXJRAAABc1IAAAF0UwAAAXVUAAABdlUAAAF3VgAAAXhXAAABeVgAAAF6WQAAAXtaAAABfFsAAAF9XAAAAX5dAAABoV4AAAGiXwAAAaNgAAABpGEAAAGlYgAAAaZjAAABp2QAAAGoZQAAAalmAAABqmcAAAGraAAAAaxpAAABrmoAAAGvawAAAbBsAAABsW0AAAGybgAAAbNvAAABtHAAAAG1cQAAAbZyAAABt3MAAAG4dAAAAbl1AAABunYAAAG7dwAAAbx4AAABvXkAAAG+egAAAb97AAABwHwAAAHBfQAAAcJ+AAABw38AAAHEgAAAAcWBAAABxoIAAAHHgwAAAciEAAAByYUAAAHKhgAAAcuHAAABzIgAAAHNiQAAAc6KAAABz4sAAAHQjAAAAdGNAAAB0o4AAAHTjwAAAdSQAAAB1ZEAAAHWkgAAAdeTAAAB2JQAAAHZlQAAAdqWAAAB25cAAAHcmAAAAd2ZAAAB3poAAAHfmwAAAeCcAAAB4Z0AAAHingAAAeOfAAAB5KAAAAHloQAAAeaiAAAB56MAAAHopAAAAemlAAAB6qYAAAHrpwAAAeyoAAAB7akAAAHuqgAAAe+rAAAB8KwAAAHxrQAAAfKuAAAB868AAAH0sAAAAfWxAAAB9rIAAAH3swAAAfi0AAAB+bUAAAH6tgAAAfu3AAAB/LgAAAH9uQAAAf66AAAB/7sAAAEAvAAAAQG9AAABAr4AAAEDvwAAAQTAAAABBcEAAAEGwgAAAQfDAAABCMQAAAEJxQAAAQrGAAABC8cAAAEMyAAAAQ3JAAABDsoAAAEPywAAARDMAAABEc0AAAESzgAAARPPAAABFNAAAAEV0QAAARbSAAABF9MAAAEY1AAAARnVAAABGtYAAAEb1wAAARzYAAABHdkAAAEe2gAAAR/bAAABINwAAAF/3QAAAYDeAAABgd8AAAGC4AAAAYPhAAABhOIAAAGF4wAAAYbkAAABh+UAAAGI5gAAAYnnAAABiugAAAGL6QAAAYzqAAABjesAAAGO7AAAAY/tAAABkO4AAAGR7wAAAZLwAAABk/EAAAGU8gAAAZXzAAABlvQAAAGX9QAAAZj2AAABmfcAAAGa+AAAAZv5AAABnPoAAAGd+wAAAZ78AAABn/0AAAGg/gAAAa3/AAACaW4CAQACZXIDAQACIHQEAQACIGEFAQACZW4GAQACb24HAQACcmUIAQACIHMJAQACYXQKAQACb3ILAQACZXMMAQACYW4OAQACIGQQAQACaGURAQACIGMSAQACIHATAQACaXMUAQACYXIVAQACaXQWAQACYWwYAQAC4KQZAQACbGUaAQACb3UbAQACIG0cAQACIGYdAQACIHceAQACIGIfAQACYXMgAQADaW5nIQEAAmljIwEAAmV0JAEAAiBvJQEAAmVkJwEAAmVsKAEAAiBuKQEAAnJvKgEAA2VudCsBAAIg0CwBAAJuZC0BAAJzdC4BAALhgy8BAALQsDABAAIgbDEBAAMgaW4yAQACY3Q0AQACb202AQACaWw3AQACIGg4AQACYW05AQACaWQ7AQADIHRvPAEAAtC+PQEAAuKAPgEAAiBlPwEAAtinQAEAAmltQQEAAyByZUIBAAIgdkMBAAJhZEQBAAQgYW5kRgEAAtC1RwEAAyBvZkgBAAIgZ0kBAAJ1ckoBAALQuEsBAAJjaEwBAAIg4E0BAAMgZGVOAQACIFNQAQACIHVRAQAC0YJSAQACdXRTAQACb2xUAQAC0L1VAQACIHlWAQACaWdXAQACc2VYAQAC0YBZAQACb3RaAQACZW1bAQACYWdcAQACaXZdAQACcXVfAQACIFRhAQACIEFjAQACYXlkAQACIEllAQAC4KVmAQACYWNnAQAC4KZoAQACdWxpAQACb3NtAQADIOCkbwEAAm9kcAEAAtGBcQEAAnRycwEAAiBrdAEAAnVudQEAAtmEdgEAA2VzdHgBAALDqXkBAAJhYnoBAAJpcnwBAALguH0BAALQu38BAAJvd4ABAAJ1c4EBAAIg2IUBAANvcnSGAQACIE2HAQACdW2KAQACaWWMAQAC4KqNAQADdGVyjwEAAmNlkAEAAyBvbpIBAAJhcJMBAAJ0aJQBAAQgY29ulgEAA2Vyc5kBAAJ0ZZsBAAMgYmWdAQAC2YWeAQAC2YihAQACIEKiAQADZW5kowEAA2lzdKUBAAJha6YBAAJwZagBAALZhqoBAANhbmSrAQACIHKsAQADcmVzrgEAAtixsQEAAuCwswEAA2l0aLUBAAPQvtC3AQAC0YO6AQAC2Yq7AQADYW1lvAEAA3Zlcr0BAARwb3J0vwEAAyBhbsABAALDocEBAAQgY29txAEAAyBzZcoBAANsaWPLAQACIFLMAQAC0YvRAQADIGVu1QEAAmh01gEAAuCu2QEAAyBxddoBAALjgNwBAAJvZ98BAAUgd2l0aOMBAAIgV+YBAAJpcOgBAALQtOkBAANhbnTtAQADINin8AEAA2FydPEBAAMgdHLyAQACIEfzAQAC0Lz0AQADIG9y9wEAAmlr+wEABG1lbnT8AQAC4Kf9AQADZXJlAAIAA2luZQICAANhbmcEAgAC2KoFAgAD4KS+BwIAAtCyCAIAA2luZAkCAANhaW4MAgACaWIOAgACdWQPAgACw7MTAgACaWEXAgADaXR5GAIAAyB1bhkCAALZhxsCAALbjB0CAANjb24eAgADcGVyHwIAAtGPIAIAAuG7IQIAA2F0YSICAALYryMCAAMgY2glAgAEIGFyZSkCAANpbGUqAgACcHQrAgACw60sAgADIGxhLQIAAyDgpjsCAALDvDwCAALgqz4CAAIgaT8CAAJudEICAAIgekMCAAJsZEYCAARpZ2h0RwIAA2FsbEoCAAPhg5BLAgAFINin2YRNAgAC77xOAgADYXJkVQIAA3NlclcCAALjgV0CAAMg4KpfAgACbmVjAgACxLFkAgACZGVlAgACcmFmAgAC0YxnAgADYW5zaAIAAtWhawIAAyBkb20CAAQgVGhlbwIAAuS4cAIAA+Clh3QCAAIgVncCAAPgpLB4AgAC0Ld7AgADIOGDfAIAAnByfgIAAyBzaIECAANhcmWEAgADb250hQIAAyBhcoYCAALgr4cCAAMg0L+IAgAC2LOMAgAC2KiRAgAC4LGUAgAC0L+aAgADIG1lnAIAAyDRgZ0CAAXhg5Dhg58CAANhY2imAgACbGyoAgAD4KWNqgIAAtCzqwIAAmdlrAIAA+GDmLACAANvbmWyAgADZW5zuAIAAtmBuQIAAmR1ugIAAiDVvQIAA2ljaL8CAANvbmfBAgACw6DEAgAD1aHVxQIAAtipyQIABNGA0LDKAgAC2LnLAgADYmVyzgIAAlJl0AIABeCkvuCk0QIAAtGF1AIAA2lnbt0CAAJ2ZeECAAMg0LLnAgACbG/qAgAE0YHRgu0CAAMg2YXwAgACYXXxAgAC0LH1AgADZGVy+QIAAtGI/AIABG91bGT/AgADINC9AAMAAyBpbQIDAALkugYDAATQtdC9CAMABCBwZXIJAwAC2YIOAwADb3VzEAMAA+CkvxEDAAJzbxIDAAPjgIIUAwAC2qkXAwAD4YOUGgMAAuC5GwMAA+Cmvh0DAALhuiMDAAIg7CQDAAJleSYDAAJtYSkDAAXgpY3gpCsDAAMgc28tAwADINC4MAMABHZlbnQyAwACZnQ6AwAD4KWASAMABCB1bmRMAwAC44JNAwACdWdOAwADaWVuTwMABCDgpJVQAwACYWhRAwADdWFsUgMAAndlVgMABeGDlOGDWAMAAuGAWQMAAyBldFsDAAIgWWEDAALZg2YDAAJyaWgDAAMgZXNuAwADINCxbwMAAyBzYXADAAMg0LRzAwAD4Kq+dAMAAmVrdgMAAyDZiHgDAAMg4LB6AwACbmd8AwAEIGVzdH0DAAMgbmGCAwAD4K+NhgMAAyBSZYsDAANyZWWMAwAF4KS/4KSPAwAC1oCQAwADINC+kQMAA+Cnh5UDAAMg2KifAwAF4YOY4YOgAwACdG+nAwACZXepAwAE0L7QsqoDAAR0aGVyrgMAAtittQMAA+Cli7gDAALsnbsDAAJnaLwDAALDqL0DAAJwaMEDAARpbmdzwwMABeCmvuCmxwMAA1RoZdADAAPvvIzTAwADdW5k1AMAAsWf1QMAAuac2QMAAuel4wMAA+CkqOYDAANoZXLnAwAEIG9uZekDAAPgpILsAwAEYXRlcu0DAAJlY+8DAANpc3PxAwAC2KzzAwAC1bj0AwADIHNw9gMAA+CklfgDAAMgYWf5AwAE0L7QuwcEAANsZXMIBAADIGRhCQQABNCw0YILBAADZW5jDgQAA2F5cxQEAAXgqr7gqhYEAAJtZRcEAANhbmMeBAADIOCuJAQAA2FkbygEAALQtikEAAN2ZW4qBAACYXovBAADINqpNQQAA+CnjTgEAARlbmNlOgQAAtGOPgQAAnNzPwQAA+Cmv0IEAALVpUcEAALlhVIEAALVtlYEAAIg61gEAAJlYlkEAATYp9mEWwQAAnNoXAQABeCnjeCmaQQAAmF3bgQAA+Crh3IEAAJUaHMEAALYsnYEAAJzcHwEAAPhg519BAADbWVyhwQAA3JpdI4EAALDqpQEAANvbGyYBAAD4LGNmQQAAmNvpwQABNin2YarBAACdHm2BAACZWe3BAAE0L3Ri7gEAAMg4Li6BAADIMOpvAQAAiB4vwQAAyDDoMUEAAQgZGVyywQABNC+0LzPBAAFINC90LDTBAAC1avcBAADaWdo4wQABeCvjeCu6QQABNC10LvsBAAEIOCkuO8EAAUg0L/RgPIEAATQvtC08wQABCBlbmT0BAACa2X4BAACeW78BAAE0L3QuAcFAALEkQoFAAMgYnIOBQADdGVuGQUAAmxpGwUAAyBkaSgFAATYp9ixLQUABeGDneGDLgUAA+CkpDEFAAQgYWN0MgUABNC90L40BQAEIHNlcjYFAAJ3bzoFAAQgbGVzPQUAAyDYrz4FAANpdHNEBQAC1oJIBQADc29uTAUAAtiuTQUAAyDZhE4FAAJhaVEFAALtlVQFAAJ5c1sFAAMgYWNfBQAD4LiyaAUAAlRvaQUAAyBwaG8FAAPjgIFzBQAD4LC/dAUABCBsb3N7BQADIGNvfwUABCDgpLmBBQAC5YiDBQAD4LiZmwUAAyDZgZ4FAAJvZqAFAAMgZnKhBQADIGxvpQUABeCxjeCwrQUAA+Cksq8FAAXgp4fgprEFAAQgaGFksgUAAmJluAUABeCmv+CmugUAAuS7uwUAAuWQvwUABSBjb25zwQUAAiDDwgUAA2FuYcgFAALZvtAFAAPgpLjYBQADIGRy2gUAAm5h3wUAAtuB4QUAAyDYueIFAANpbmHyBQACdGH0BQAE1bjWgvcFAALri/gFAAPgq436BQAC25L7BQAD4KWB/QUABNin2KoCBgAD4KuADQYABeCrjeCqEAYAA+CkuRIGAAJobxMGAALlnBQGAAQg4KSuFwYAAnRzGQYAAueaGwYAA2lucxwGAAPgsL4hBgAC5bkjBgAE0LXQvCYGAARlbnRlKAYABCDgpKovBgACU2UwBgADINizOQYABCBlaW5FBgAD55qEUAYAA+C4o1MGAANjZXNWBgAD4KSuZQYAA2xlcmcGAAPgsYFqBgADIG5neQYAA290aH0GAAPYp9h/BgAC2KOEBgAD4KWkhgYAA+Cuv4gGAAPhu42JBgACbGGLBgACxJ+OBgADcmVulwYABNWh1baYBgAD4KWImgYAAmJvnAYAA+CvgZ4GAAJicqEGAANlcm6qBgACd2GsBgACaGG0BgADINijtgYAA+C4rcQGAAJmcssGAAMgZ2XNBgADIHZlzwYAAm5v1gYAA8Opc9wGAAcgc2hvdWxk3QYAA29vZOIGAAIg6u4GAAJ1ePIGAAIg2vMGAATQtNCw9wYAA29ucxAHAAPgqqgpBwAF4LC+4LAqBwADINGALwcAAsO9MAcAAsOiMgcABiByaWdodDkHAAJrYT4HAAXgrr/grkAHAAOj4YNBBwAG4YOY4YOhRwcAA2Fpc1EHAAQgc29sXwcAA+CqsGMHAAbhg5Thg5FmBwAC6LVpBwAE2KfZhW0HAAPgq4tvBwADYXJzcAcAAueUcQcAAm5pcgcAAyBrYXQHAAPVpdV3BwAEIGF1dIsHAATRgdGPjQcAAnJ1lgcAA8O8cpwHAANhcmGkBwAF4LC/4LCpBwADb3RlqgcABWllbmNlqwcAA4DguK0HAATZiNixsAcAA2FuZcIHAATQuNC9xgcAA+S6ussHAAMgaG/lBwAG4KS+4KSw6gcAA+CkqvEHAAPWgNXyBwAC7Jf3BwAD4Kaw+QcABdW41oLV+gcAAyDYrP0HAAJ6YQMIAAPguYgHCAAG4KWN4KSwDggAAmphEwgABHdhcmQcCAAF4Liy4LgkCAAE0L7QsSgIAAJ5YSoIAATQvtGBMggAA4LgsEAIAAJjaUIIAATQtdGBQwgABGlkYWRICAADoOGDSQgAAti2UAgAAyDZvlcIAAQg4KSsWwgABW90aGVyXQgAA+CmqGYIAALGsGcIAANhbWFoCAADY2hvaQgAAuW8bwgABSDZgdmKcggABSDRgNCweAgAA+WcqIIIAAQgc2luiwgABNGC0L6QCAADcm9zlwgAA3VudJoIAAJtcKMIAAQgaW5zpwgAAyDZiq0IAATQstCwsAgAAmdhsQgABSBmcmVlwAgAA+C4pcgIAANpZGHVCAAD64uk5AgAAyB5YfEIAAPguLX1CAADbWFuBQkAA+CklxEJAAcg4KSV4KWHGQkABCDhg5seCQACIHEfCQADZXJnKwkAAkFsLAkABGFzb24uCQAEYWluczAJAATZitmGPQkAA+GDlUYJAAQg4KScSAkABNmI2YRLCQAG4KWN4KSvTwkAAuW/UQkABeCvgeCuUgkAAyDQu1YJAAQgc29uVwkABCBtaXRjCQACZG9oCQACeWV2CQACdWF5CQAEYWRvc3oJAAJpaH8JAAPkuICACQAC7J6DCQAD4LixjgkABiBiZWluZ48JAAQgcnVunQkAAyDguZ4JAAMgaGGoCQAEIOCkhakJAAcg4KS54KWItwkABuClh+Ckgr8JAANoaXDICQADb3JhyQkAAuqzzwkAAuWw0QkAAnBv1wkAA+CngdgJAALsoNsJAAUgY29tb94JAANhbGHgCQACZGHhCQAE0L7QtuoJAARlbmRl7QkAA25lbu4JAAQgY2hv+AkAA+CktfsJAANvcm7+CQADIG5pBQoAAuqwCwoAAyDYrREKAATYp9ivFgoAA+CkphsKAARsaWNoIQoAA0FsbCIKAALlui0KAAQg4KaVLwoAA+CuvkEKAAQg4KSmRgoAA2lyYUkKAALmgGEKAAXhg6Phg2QKAAPguYllCgAEIGJlZ2YKAALshG0KAAUgZGFuc28KAAQgbWFycgoABCDgpLVzCgAEIOCksnQKAAbQvtGB0YJ3CgAF4LmA4Lh7CgADbWVumAoABNGA0YOsCgAEIHNlbbcKAALaurkKAAXgsYHgsL0KAANpbGm/CgAD4YOhxAoAA+Ckr8oKAANtaXTNCgAC1oHPCgAEIOCkhtUKAAMgxJHaCgAE0LjQuNsKAAPguLTdCgAD4Kqk3goAA+Cqv+AKAAJzY+IKAAMgYXXnCgAD4K6w6AoAA+C4h+sKAAQgZXF18QoAAiDt8woABCBkYW71CgAFINC+0YL+CgAG0YHRgtCyBAsAA+CqtQULAAPguKEOCwACdGkQCwAD4KaVGQsAA+CmpCALAAMgQnIyCwAD4KquOAsAA25vdD4LAAYg4YOQ4YM/CwAEIOGDk0ALAAJlZUILAANwb3JVCwAD4KqVWgsAAyB0aWcLAATYp9iobAsABNCw0LJ4CwAD4YOgeQsAAyBha4ILAAbQsNGC0YyGCwADYWFuigsAA3JvbpMLAAbgpL7gpKiXCwACIOKZCwAEIOCmrKELAAQg4Ka4pwsAAtaEvwsAAm55wAsAA2F0acELAANhbGnCCwAI4KSw4KWN4KTFCwAD4LiBxwsABuCmvuCmsN8LAANhbmnoCwAD1bjV6QsABCDhg6H0CwAD4Kay9QsAAueb+gsAAyBiYQcMAAPgq4EMDAADbGFyDwwAAsOyEAwAA+G6oRIMAAPguJQTDAAEYXJkcxoMAAJiYR8MAAQg4KSXIQwAA+yXkCMMAATZitixLwwAAnppMQwABCDgpqoyDAADIHdhMwwAA2JlbjgMAAJraTkMAAPtlZg7DAADYW5vQQwABNin2KZCDAAC2KZVDAAEIGthblsMAAUgVGhleVwMAAbhg5Dhg5xhDAAC66FmDAAEIOCkpGkMAAPgp4tvDAAEY2hlbnAMAAPgpKx0DAAD4KqCiQwAAyDbgZgMAAQgbWVtmQwAAuadowwABGFjZXOvDAAC7Iu+DAAD7J2E0QwABeCuvuCu2gwAA+CwqOAMAATVodWv4QwAA2xlbucMAAPgpJzoDAAFINC/0L7rDAAC7JrvDAAD4LiVAA0ABNWl1oAJDQAKIOCkruClh+Ckgg4NAAPguJofDQAF4LCC4LAsDQADINiiNg0AA+CwsDcNAAPjga45DQAD4bqjPg0ABCDgqqo/DQACcmxGDQAE0LDQt0gNAAQgaHVtSg0AAml5Sw0AA+ydmFANAAJvaVQNAATVodW1XA0AAyDVsG0NAAPgpqxxDQAEIOCkrXUNAAJwaX8NAAcg2YjYp9mEgQ0AAmFvgg0ABGFsZXODDQAD4LGLjA0AAyBsaZQNAAPgpq6YDQAD4YOamQ0AA2NodJ8NAALlvrsNAAPhurnNDQAEIHNhbc8NAALQktQNAAJhYdkNAALYpeINAALVteYNAANjaWHtDQAD4K+I8g0AA+W5swEOAALljgYOAAPgrqQMDgAG4KSo4KWHDQ4AAtq+Eg4AAmdsFw4ACCBhbm90aGVyHQ4AAuyVJA4ABWlnaHRzMw4AAnlsOw4ABuCvjeCulT8OAAPgsYdCDgAEIOGDkk0OAAPmnIlSDgAC0J5YDgAEdmVyc1oOAAUga2luZFsOAATZhNinXA4ABCDgqrhlDgACaGlmDgAE0LzQuGgOAAJtb2oOAAbVuNaC1bRrDgAC1b9uDgACw7l2DgAD66Gcfg4AA8OhboAOAAQgYnJvgg4AA+C4ooYOAAJ1eZMOAATZiNivlQ4ABCBiaXKeDgAD7ZWcpA4ABGl0w6mxDgAE2YTZirYOAAPgpJq+DgAE1aHWgMUOAAJvb8YOAAPguKfMDgACw6zODgAE2KfYoc8OAAbhg5Thg5rTDgAD4YOT1Q4AAuih1g4ABCBkaWffDgAE2YXYp+gOAAbgpYvgpILwDgAD44GE8g4AAuum9A4AA+OBl/UOAANjaGH8DgAEIOCkiQgPAAQgVmVyDA8AA+G7kQ4PAAbhg5Dhg5sSDwAC6IkYDwAD4YObIQ8AAueQJA8AAnBhOw8AAm1pPA8ABuCqvuCqgkUPAALogE4PAATZhtinVQ8ABuCvjeCupGwPAAQgZnJlew8ABuCnh+CmsH0PAAJsc4UPAAQgdW5zhw8ABuCqvuCqsIsPAAMgemGQDwAEIOCqrpMPAATZiNinlQ8AA+G6pZkPAAPguJeeDwAEIOCmhqAPAAPgpLajDwAEIFNpZaYPAAPgp4CoDwAD4LCyqQ8AA3VuYbgPAAcg4KSV4KSwug8AByDgpJXgpYDKDwAHIOCkleCli80PAAbgpL/gpJXVDwADINWn4w8AAyDsnuQPAAbgp43gpq/tDwADdHJl9g8ABNGO0YL5DwACZGn7DwAC7JwBEAADIOydCxAABCDgpo8PEAADIG51GBAAAyDVtDkQAAJrdT8QAAPhg5xNEAAFbWVudGVaEAAFIHlhbmdgEAADIGF5ZxAAAuuPdBAABtC10YHRgp8QAATQsNC0pBAAA+G7gacQAALrk7IQAATYsdinuBAAA+S4ir4QAAQg4KqbwRAAByDgpLjgpYfDEAAC5a/KEAAG4YOQ4YOTzBAAAyDVuM8QAAQgZGVi2xAABuCnjeCmsN0QAAPjgaf4EAAF1aHWgNUBEQAEIG1lcgkRAAbgpY3gpKQhEQAD4bubKxEAA+C4qjYRAAMgcmE5EQAEIOCmrjwRAASP4KSVQREAA+Cun0IRAAMgYmlIEQAC64JJEQAD1avVVREAAuaOXBEABuCmvuCmqGQRAAPgrqloEQAFIGNvbmN0EQADa2FughEABCDgqqSJEQAD4LmMjhEAA8O8bqMRAAQg4KqctREABK7gr423EQACZHK9EQAEIGhhdMERAAUg2KfZhsMRAAItaM8RAAJzYeIRAAJrbOoRAATQs9Cw+REACiDgpKrgpY3gpLD/EQADINWlABIAAnZpExIABCDgpqgYEgAHIOCqm+CrhyESAAXgpYHgpCoSAAbRgNCw0LIuEgADINCeNxIAAyDahj4SAAPgprhXEgAC7JZZEgAHINGA0LDQt14SAAbhg5Dhg5VgEgAFINGB0LJiEgAD4bujbBIAAuuwexIABCB3YXSBEgAD7J2AhBIACOGDkOGDoOGDihIAA+CwlZASAANhcmyYEgAEIOCqhaASAAUg2KPZhqkSAAJzaaoSAAbgpL7gpKStEgAG1bjWgtWpshIAAtmLwxIABNix2YjEEgAG4YOU4YOcyBIABuCqqOCrh88SAAKImNASAANlcmTREgAEIGdlYvQSAAPjgZkEEwAHIOGDk+GDkAkTAAbhg5Dhg6EMEwADIOygGRMABSDaqduSGxMABNGD0L8oEwACxqErEwAEIOCklC4TAATYp9izLxMABNWh1bQxEwAD4Kq4MhMAAnlvPRMABCDhg5g+EwADYW1pShMABGFuY2hZEwAEIOCwql4TAAPrpqxgEwADaWxhcRMABJrhg5h0EwAD4KSjeBMAAuiHhBMAAyDgpYcTAAQgYmVykRMAAyDhgJwTAAUgc2luZKUTAAPgrrOoEwAHIOCklOCksKoTAAPjgb6yEwAEIOCuqrMTAAMgR2W9EwAEIOCqtcMTAAJrbswTAAQg4KSazxMABGlzb27QEwADaXJp2RMABCBsaWLiEwAFIHBlcnPvEwAI1bjWgtWp1bXyEwACcHX4EwACZ3UKFAAD4LiECxQAByDgpKrgpLAOFAADYXR1EBQABuCrjeCqsCcUAAPguLgvFAAG4LC+4LCwORQABuCkvuCkrksUAAPjga9VFAAHIHJlYXNvblcUAAPhu51qFAACeXR4FAAFIHNvbnR6FAADw7NuhRQAAyBodZoUAAPjgaugFAAD4LiwphQABNmF2YSrFAAF4KuL4Kq2FAAC5ZK3FAAFd2FyZHPLFAAC25TQFAADIEls0RQAA+OBqNIUAAQg4buN1hQAA3JlYdgUAALVvtoUAAPgsYbfFAAG4LGN4LCw4xQAA+CusuUUAALahuYUAAJuaAQVAAYgaHVtYW4UFQAE0YDQvh8VAAJsdSMVAAQg4KakORUABNGD0LxFFQADaGVuRxUAA2F1eE4VAAbhg5Dhg6BRFQAG4KeN4KakVRUAA+CulVkVAAMgbmhbFQACTWWDFQAGIGVzdMOhpRUABNC00LiwFQAD4KSnuhUAA+eQhtAVAAPguKvtFQAG4K+N4K6q/BUABCDgqrn+FQAE2YfZhQgWAANhc2ELFgAE1aHVvw0WAAbVuNaC1bYcFgADdW1hJRYABCDgpaQoFgAD4KqqKRYAA+G7sS8WAAPgpqo7FgAD44GmTxYAA+CmvGIWAALnsnEWAAXgsYfgsHsWAALYooYWAAIg1pEWAAPjgaqYFgAEIOCwtaUWAAbgpLLgpYenFgADIG90rhYABGF0ZW67FgAEIOCmhcwWAAThu41u2xYAAtW06RYABNGL0Lz5FgAD55Sf+xYAA+WSjPwWAAbgpL7gpIIDFwAG4YOY4YOXBRcAAmduDBcAAtW9FRcAAyBoaRcXAAPhuqcbFwAHIOCmleCmsBwXAATYqNixHRcAA+S7pSQXAALrqTQXAAXgq4fgqjcXAAQg4LC4ORcABCDgrrU6FwAD4YOXQxcAA+yWtEcXAARlbmRhUBcABNC00LVaFwAD4KamYxcABuCkpOCkvmQXAANnbGWIFwAE1aHVvYoXAAbhg53hg5GQFwADZWxplxcAA2VudrkXAAJuc9EXAAbgqr7gqqjZFwAE0LDRheEXAAbgpKjgpL7qFwAFINio2LHrFwAEcXVhbPEXAAPhgLn7FwAD4KStBBgABCDgrq4MGAAC4YEOGAAC67YkGAAD4KqvKRgABtW21aXWgDEYAAJydDUYAAUg2KfYszsYAAQg4LCuQhgAA+CutUcYAATbjNivZBgAAmdpaBgABeGDoOGDcxgAA2Jvcn4YAAMgw6iAGAAD4YC6iBgABCDhg5eJGAAD4LCClxgAByDgpI/gpJWaGAAD4K6vnxgABuCrgeCqgqAYAAbgpL/gpI+lGAAG4YOQ4YOasBgAA+C4m7kYAANraW7GGAAD4KqjyxgAAtWv1BgABNWh1b7lGAAHIHJpZ2h0c/kYAANWZXICGQAE0LvQtRAZAAJCchYZAAJycyMZAAPnsr4kGQAE2YLYrzsZAAbguLLguKNIGQAEIGthcloZAAN1bmlkGQAG4K+N4K6fbxkABCBkcm91GQAEIOCmnIAZAATbjNq6ghkABCDsnbSUGQAD6KGMlhkABuC4seC4maAZAAPsnLymGQAD4YC4qhkABK/gpryyGQADaGFtwxkACNWh1a/VodW2zRkABdWl1oDVzxkABuCuv+CustoZAAPjgYzoGQADw6ln6hkAAre48xkABtC70LXQvQMaAATZiNmCGxoABtGA0LDRgjAaAAQg4KqsOxoAA2xpa0AaAAJiaVIaAAQgZGFsfhoABuGDmOGDnIgaAAUg2KfZiI8aAAQg4YOUoxoABSDbgduSqRoAA+GArMUaAAQgbnVy0hoAA2Jhbu0aAAPoh6oAGwACaHUEGwAG4KWN4KS1BRsAA+Cmlx8bAAPgr4cgGwAE1aXVtiEbAAPjgotUGwAC561cGwAEIOyeiGkbAAbQvdGL0LyQGwADYXBhlxsABuCqvuCqrqQbAAbgpL7gpLmqGwAEIOCuhb0bAAPjgYvYGwADYWtp3BsABSDQtNC+4BsAA+CwpPQbAANlbXAHHAAG4Ka/4KaVGhwABCDgrpogHAADINWrNRwAA3NjaFUcAAPgr4ZYHAAEaXJpdGYcAALssmgcAAPjgpJtHAAI4KSo4KWN4KRwHAAI4LC/4LCC4LB9HAAD4K6qfhwAA+OCioEcAALrqoUcAATQvtC4ixwAAmtylBwAByDYp9mE2KWdHAADIGlnoBwAA+CwrrAcAATYqtmFuxwAA2FkaP4cAAbQtdC90LgCHQAHIOCkuOCkrgodAAPliKkMHQAD4LmBHR0ACeGDlOGDkeGDkCAdAAQg4K6HIR0ABuCuv+CurywdAAPguIgzHQAD4YOSQB0ABNuM2LFBHQACd2lDHQAJ4K+B4K6u4K+NTR0AA+CljF8dAAQg1aHVfh0AA+CmuYsdAAcg2KfZhNmGjR0AByDYp9mE2YOsHQAD4K6urx0AA+C4nrodAALtmNQdAAPgsLjfHQAHINin2YjYseQdAAbgsY3gsKjzHQAD4KSIAh4AA8OibiUeAAQg4LCoKB4ABuC4suC4ojceAAPguYI+HgACIMRlHgAExLFuZHYeAAPgpod+HgAEaG9vZIQeAAPhgK+OHgADIFNpmB4AAtWkrh4AA+Cwn+AeAAcg4KSm4KWH/h4ABCDgrqgSHwADINW6Fh8ABuCqqOCrgDQfAAbgpL7gpLU4HwAC7ZZHHwADIOyESR8ABSDaqdixTh8AA+CusVIfAAPsoJxVHwAG0YDQsNC3ZB8ABuCmv+CmpHAfAA7VuNaC1anVtdW41oLVtnEfAAQgbMOgdB8AA3VndXwfAATVuNW+hR8AAqHVjR8ABNuM2qmfHwAGIOGDo+GDoh8AA2xhdKQfAAbgrrDgr428HwAC2KHAHwADcm901h8ABJvgp4fYHwAD4LC15x8AA21hcvkfAAPgpI8ZIAAE1bjWgCEgAAkg4KS14KS/4KQkIAAE0L7RiC8gAANzZW40IAAHqOCvjeCupEUgAAQgc2F3UiAABCBrYXNVIAAG4K+N4K6xWiAABSDYs9uSayAAAmNkbSAAAiDZciAABCBoYXl4IAAD44GjjiAABNWl1b+aIAAD4YOnpCAAA+aAp6ggAAQg4KqmuCAAAyDVosQgAATZitmI8SAAAkls9iAAA+OCgv4gAAbgr4HgrpUJIQAD5b+DHSEAAm51NiEAAyBkaEshAAngrr/grrLgr41VIQAD4KqnYCEAAmRzbyEAA+qzvHIhAAIg23khAAog4KqF4Kqo4KuHjCEABNGI0LW8IQAG4KeN4KaszSEAAmV60yEAA+Cuo94hAAUgcmFpc/IhAAPhgK31IQADcmFuDyIABNGC0YwcIgAI4Kqw4KuN4KojIgAE0L7QtS0iAAPgsKYwIgAC57NXIgAEIG3DoV8iAAJ3c2siAAbgpL7gpIiUIgAD4YCAlSIABNmI2LOcIgAD44KJpiIAA+CwqsoiAAPlhbPTIgAEIHJhetoiAAog4Kaq4KeN4Kaw3iIAA+OBiuIiAAQg4LmB5SIABSDQu9GO9CIABuCxjeCwpAkjAATZiNmKLCMAA+G7r0QjAAbgsY3gsLJTIwAG4YOd4YOcbyMABuCkqOClgIAjAAQgdsOgjSMAA3dhcqYjAAQgYmFrxCMABCBiYW7TIwADaWRp1yMABSDVuNaC2SMAA+GAsdsjAAJncxEkAAngr43grpXgrrM2JAAEdW1hbjwkAAJyZEokAAPgsK9TJAAC7YNkJAACZ2JoJAAFYW5kZXJyJAAD5a+5iSQAA+yEsZAkAAPns7vWJAAD4Kaj3SQABtGA0YPQs/4kAAPjgowAJQAE2K/YpwolAAbgpr7gpqQaJQAD4YCQKiUABuGDlOGDlzolAAcg4Kqk4KuHPCUAA+GDkT8lAAPlkIxRJQAE0YLRg2QlAALplm4lAAUg2qnYp48lAAPgpoKSJQAE2YXYqaYlAAPhgISnJQAD4YOlrCUACSDgpqzgpr/gpsslAAbgpLDgpYfZJQAEIE1lcuwlAAN1cnUGJgAEIGVudhAmAAUgc29sbCUmAAPhg6opJgAG0LTQtdC7RCYAA+u2gFYmAANvdWxiJgAFINWl1baEJgAD7KCBjyYAAtaJlSYABuycvOuhnLcmAARhbGxhyiYAByDQv9GA0LDUJgADYnJl2SYACeCljeCkr+CkvuQmAAPgr4vqJgAIIHRvd2FyZHP7JgAJ4YOj4YOa4YOYAScAAuWLDScAA+C5gxAnAAPgqp80JwADINaHSycAA3dhbmsnAAjRgdGC0LLQsG8nAAQg4KatdycABKXgq4CNJwADeWFulicABCBzYXSbJwAG4LC+4LCorCcAAtWsuScAA2VjaLsnAAJ0dc8nAAbgsYHgsLLbJwADINW++icABuCljeCkrvsnAAPgqrb8JwAEIOCmiQgoAAbhg53hg5UhKAAD4YCVJygABuCqvuCqtS4oAAPjgYI2KAAG4YOQ4YOXRygAAmhucSgABNmI2LmcKAAHINGB0LLQvp8oAAngrqTgr43grqSxKAADa2FyvCgABNmF2YrTKAAFINmF2KrsKAADIO2V7ygAA+CvikspAAbgpr7gpqxMKQAEIOq3uGcpAAJHZXkpAAbgpr7gpqaaKQADxLFt1SkAA+GAmQUqAAPDvHQKKgAHIHNwaXJpdA8qAAbhg6Phg5oYKgAC7YQwKgAHINC00L7QuzoqAAQgTWVuWSoACSDgqq7gqr7gqloqAALVunIqAAnhg5Dhg6Dhg5d7KgAFxrDhu6OZKgAD4KS3myoABeCngeCmqioABuCnh+CmlbUqAAjRjtGC0YHRj7kqAAbgrr/grrC/KgAD4YOZDCsACeCwvuCwsOCxgSArAAMg67YiKwAG4K6/4K6pQisABCDgpI9HKwAG0YHRgtGMWisABGtlaXR/KwAG4YOT4YOQgisABNi52YSWKwAE2YvYp5wrAAPnrYmfKwAG4KWH4KSysCsABGFyZGXkKwAE4bubaecrAAPhg6z9KwADIHdvESwACeCuqOCvjeCupDAsAATZgdmKNiwAA+S7lj8sAAbgq43gqp9ILAAEIGlsZVosAAcg4KaP4KaVaywAA+GAlG8sAAbhg5jhg6CELAAD7JesnywAAnlrpiwABOG6pXS6LAAFxrDhu53KLAADIGxs0ywAA+CumtosAANueWHhLAACZWrpLAAG4KWN4KSq+SwACeCkpOCljeCksCEtAAMg2LYtLQAG4KS+4KSqQC0AA+CmmogtAAPgrpmbLQAC1aKqLQAG4Lij4LiwvS0ABuCviOCur78tAAPsi6DpLQAD64+ZGy4AA+2EsDouAAPnpZ5cLgAG4K+B4K6kYy4AA+yasHIuAATRg9GFhi4AA+ebuK0uAAN0YWK1LgAD4KatwS4AA3JhdNYuAAJhcfouAAbguLLguIcJLwAEYXJzZREvAANuYW05LwADa2V0Qy8AA2lndW8vAAPguYB+LwADY2hpjC8AAm11jS8AByDgpIXgpKiULwAC1oeYLwAG4YOd4YOgvy8ABSBib3Ju8y8ABuC4teC4ov4vAALVqQQwAAPgqpodMAAE0YHQtWIwAALog2YwAAcg24HbjNq6djAACSDQtNGA0YPQs4QwAAJTaZUwAAQgc8OtnDAABuCxgeCwqKAwAANhd3PTMAAHIOCmuOCmrvMwAAbhgK3hgK8NMQAHIOCqquCqsD0xAAYgZXF1YWxVMQADaXB0cDEAA8SxbIAxAAbgrr7grpWJMQAEIOC4laUxAAPhu62uMQAD4KSF0DEAA+Cng90xAAPqsITsMQAE2LnYqisyAAzgqr7gqq7gqr7gqoJiMgADaW5ofDIAAmVhhDIAA3J1bocyAAbguYjguLLFMgADIOuP2DIAA+Cmp1szAAbgpLLgpYBeMwAEIOCuiWczAAbhg6Dhg5dvMwAI4LCw4LGN4LB0MwAEdXJhboIzAAcg4Kq14Kq/kTMABuC4suC4oaUzAAMgQWuwMwAI0L3Ri9C80Li9MwADINWtwjMAA2hhdNozAAbkurrkurreMwAHIOCkieCkqOwzAAQg4KqtCTQAAnFhIDQAAyDDszQ0AAbgp4HgprJNNAAE1aHVulE0AANpcmxbNAADcmVpYTQABiBkYWxhbW00AALMgXY0AAbgqqXgq4B9NAAG2KjYp9ixoTQABuCmv+CmrOQ0AAPgpKD1NAAE2YLZhFM1AAPhgYtZNQADIOyWazUABNmE2YiBNQAI4Kao4KeN4KbjNQAG4K6/4K6x5DUACeGDlOGDmuGDmOc1AAQgZGls9DUAA2FsbRo2AAbgr43grrM5NgAG4KuN4KqkWDYABuGDmOGDm2I2AATDrG5oZTYAA+S7rGw2AAbGsOG7o2OeNgAC1a3oNgAD4YOmBjcABuC4suC4hBE3AATZg9ixFDcABuCuvuCuqUk3AAUgTWVuc003AAUg1avWgHg3AAbYp9mF2YR7NwAE2KbbkoU3AAjQtdC90LjQuI43AAPhgLyeNwAG4Li04LiVoDcABSDZiNinpzcABSDYp9uMqTcAByDRgdC+0LK5NwAEIOygldg3AAzgr43grpXgrrPgr43mNwAFINuB2Yg0OAAD4KSGUTgAA+W+i144AAPhg6NtOAAC5qibOAAEZXJkZZ04AAQgaGlurDgABuCvjeCumrc4AAnhg5jhg5Dhg5zLOAAD4YCbzzgABWNodGVu0jgAA2RhbuU4AANldGnmOAAE1aHVpv44AAbguJTguYk6OQAG4Kq/4KqVSjkABCDtlZxYOQAG4KS+4KSadDkACeCuleCvjeCulX85AAPgppukOQAG2LPYp9mG0TkACSDhg5vhg5Dhg0s6AAngpJXgpY3gpKRrOgAHIOCkheCkp506AAPhgLeeOgADaGluyjoACSDQv9C+0YHRguE6AANvbW8uOwACcmdEOwAG4LmI4LiHSTsAA2hvdWs7AARvZG9zdzsAByB0b3dhcmSYOwAEIGRvdaQ7AAJrbbQ7AAJvcQo8AAkgxJHGsOG7o2MwPAADIO2YNDwABuCrjeCqtUg8AANpcmtUPAAD6ICMdzwAA+ycoHs8AAPslbyGPAADcHVuiTwABNim24yNPAAEIOyekJQ8AANyaWecPAAFIGRlcmW8PAADw6p05zwAA+GAhQ89AAPhuqkzPQAFbGVpY2hZPQAD44GRWz0AA+GAnl09AATYudi2bz0ABCDgsJz8PQADYmF0GD4ABuC5iOC4rRs+AAPgsJcvPgAJ4LCo4LGN4LCoMD4ABWlzc2VuWj4AAtWyaT4ABiBvdHJvc34+AAbguKXguLCPPgACYnSzPgAG4LGN4LCqtD4ACeGDkOGDmuGDmMU+AAkg4LC14LC/4LDePgAJINC00L7Qu9C2Lz8AA+upsE0/AARpZGlygz8ABtC10L3Ri60/AAbVodaA1aS0PwAEb3Jlbro/AAkg0LTQvtGB0YL3PwADw6B5GEAAArWcH0AABCB5YXA6QAACvrM+QAAGIGNvbnNjcEAAA3Jla5RAAAQgZG90w0AACeCuseCvjeCuscVAAAbgsILgsKTxQAADIGl58kAAA+CkifxAAAQgYm9yAUEAAnZ5HkEABuCuv+CupDZBAAQgcmlnSkEABuCxjeCwtWBBAAbgsYbgsLJjQQADw6BubkEACOGDmOGDoOGDn0EACCBicm90aGVytEEAD+GDlOGDkeGDo+GDmuGDmLdBAAQg7J247EEAAuq3CkIAA+GAvStCAAcgZXN0w6FuTkIAA+mWk1tCAAbgrrLgr410QgAKIOCmleCmsOCnh3VCAAjgprDgp43gpidDAATZiNmHO0MABtWh1bbWhEVDAAThu4F1SkMAA+uqqHNDAAzhg5Thg5Hhg5jhg5d9QwAG4KS54KWHjEMAA2ZyZZ5DAAPhgJykQwAHIOCmnOCmqLtDAAPguKjGQwAJ4K6j4K+N4K6f50MABiB0cm9uZ+pDAAcg2KfbjNqp8UMAA+CwmgNEAAngpKjgpY3gpLkNRAACZWkYRAAE2LPYsSpEAAbgpK3gpYBLRAAD4YOkT0QACOCqqOCrjeCqw0QAApWMPkUABSDVtNWrQkUABWVuc2NookUABuCvgeCutbBFAAThuqduwEUAByDQvdCw0LTmRQAE1avVr+hFAAYgduG7m2ljRgAKIOCkteCljeCkr5pGAAbguLTguJTCRgAKIOGDlOGDoOGDl/9GAATZhduMTUcAA01lcmhHAAbGsOG7nWltRwAD44GkckcAA+C4nJlHAANlc3CmRwADIOyyt0cABNmF2KrzRwADw6huZkgABCBHZXfhSAAG4KWN4KSn5UgACSDgpqjgpr/gpulIAAcgYXV0cmVzDUkAA29pdGZJAATYs9infEkABCBzYWiESQAD5bqUj0kABuCvjeCutaVJAAngpL7gpLDgpYemSQAHquCvjeCuqtVJAAbgsYHgsKTkSQAG4YOQ4YOl/UkAA21lbANKAAPmnYMJSgADIGVxC0oAAml3GkoABuC4seC4gRtKAAPhgLscSgAHIOCmj+CmrH9KAAcg4KSu4KWHqkoABSDYr9mI1EoABNWh1aL3SgAG4KWB4KSmK0sAAr2Ug0sACiDgpLjgpY3gpLWKSwAHIOCquOCqrqRLAAbhg5Thg521SwAE0YzRjrpLAAbhgKzhgLjXSwAD4YCh8EsACSBNZW5zY2hlbiBMAAbgrr7grp9yTAAD4LipgUwABuClgeCkpOhMAANuYWwtTQAExZ/EsS9NAARhbGFtMk0ABKPhg5rSTQAEIGFyYddNAAUg2YrYuStOAAThuqNpUE4ACiDhg5fhg5Dhg5VaTgAD4YCuiU4AA2xlaY5OAAPgprfRTgAGIGlndWFs6E4ABCDrtoDzTgAC1bD0TgAExrDGoQVPAAkgbmfGsOG7nWkiTwAG4KeN4Kauj08AA25vc51PAALVp7hPAAVvbGxlbgxQAAbgrr/grrUoUAAHIOGDkOGDkzRQAATQstC+OVAABGFjaGFUUAAD4LiYXVAACNWh1bbVodWvclAABuCljeCkuX9QAA0g4KSJ4KSo4KWN4KS5jFAABHJlYXPoUAAJ4KSw4KWN4KS1ClEACiDgpo/gpqzgpoIyUQAG4YCE4YC6TFEABuCmm+Cnh5dRAAbVodW21oGdUQAEIOGAoaRRAAog4KSk4KWN4KSvsFEADSDgpKrgpY3gpLDgpKS/UQADa3VuyVEAA+W5thBSAAUg2b7bjBpSAARlcmVzMlIABSBtYXJ0P1IAA+GAgUJSAAUg0LTRg2RSAAQga2luelIAA3Bhc4JSAAbgpLDgpL6DUgAGxLFuZGFukVIAA+G6sa9SAAbgppXgp4f8UgAEIGh1ckVTAA0g4KSF4KSn4KS/4KSVUlMAA+GAimtTAAPguJN6UwACZGiqUwAG2YXZiti5+FMABCDhg6sjVAACcmJUVAAEIOCukmhUAAQgZGlrelQABtin2KbbjHxUAARhbm9zrVQABCDhurnIVAACZXHdVAAG4LC+4LCk41QABuCnjeCmp+pUAAN5bGz2VAADY2VuBlUABuCqguCqpCJVAAbgpr7gpoFpVQAGxrDGoW5nglUABGVyZWu0VQAE1avVtLtVAAbguKfguKLvVQADbGxlSFYABGNob3NNVgAG4Kak4Ka/oFYABOG7gW7zVgAKIOCkhuCkueClhwZXAAbgpr7gpqcbVwAD55SxNVcABCBuw61EVwADw6JtUFcAA2VybFJXAAbgr4Hgrp9UVwAG4KSC4KSkelcABuOBl+OBpqhXAAbgr4Hgrq69VwAG4LmJ4LiHwFcACiDgpJrgpL7gpLk3WAAFINit2YJEWAAHINio2LnYtopYAAUgdW5vc4xYAAR1ZGFyxFgABuCwv+CwqhdZAAPDoWtdWQAEcm9pdHBZAAjgqpXgq43gqpJZAAMg1a6eWQAKIOCqpOCrh+Cqrq1ZAAJubOJZAANvbXD8WQAD4LigB1oABtW11aHVthxaAANsYXA0WgAC7KFNWgAFIGxhaW5vWgADdGFyd1oAAsyAgFoAAnRtgloABSDYp9i5hVoABCBoZW6SWgAJ4Ka/4Kav4Ka801oACNGB0YLQstC1BlsABuCuteCusAhbAAN3ZWQLWwAHIOGDo+GDnBJbAAbgpr7gpoIhWwAG4LGN4LCuiFsAA2thbKpbAANzaW7cWwAG4KSw4KWL+1sABCDrlYwBXAAJINC+0YLQvdC+BlwABNmG2LMOXAAM4KSC4KSk4KWN4KSwS1wABWF0ZXJuUVwABuCus+CvjY9cAAPgqqXiXAADcmluZl0AByDgpJzgpKhpXQAD5YuVyV0ABmllbmNpYSleAAPgpq9gXgADIO2Wnl4ABNW41ayxXgAKIOC5geC4peC4sLVeAAzhg53hg5Hhg5jhg6HfXgAEIGhha0xfAAThu5FpVl8ABNi52Kd6XwAEIOCwrYBfAANNZW66XwAJ4Ka+4Kas4KeHvV8ABSDZiNi5xl8AA+Cqj8hfAAcg4YOQ4YOl618ACiDgppXgprDgpr5TYAAHIOCkruCkqFpgAAPrk7GVYAAEIOyEnNtgAANqYWzmYAACbmP5YAACpoL6YAAD4KaBIGEACeCksOCljeCkpDphAARzZW5002EAA2VtdQtiAARlbmNoE2IABSDZiNmHGWIABOG7nWkbYgAEZW1hblNiAAngrrPgr43grrPxYgAEIHlhbh5jAANoaXI9YwADcmF5VmMABNin24FqYwAG4KSw4KSjbWMABiBsaWJyZY5jAAjVvtW41oLVtKVjAAPjgbDEYwAD4LCj62MABuCngeCmt/1jAAcg1bjWgtW2DGQAA+GAtotkAARhd2Fuq2QAA1NlbbVkAAPsi6zGZAAFIHNhbWFTZQAG1aHVtNWiYmUACeCmpuCnh+CmsIVlAALgupllAAPgsK0kZgAIIGNvbXBvcnRuZgAE1oDVpKBmAAnhg5rhg5Thg5HHZgAHIGdsZWljaMtmAAYgb3JhbmfSZgAG4KWM4KSwDGcACOGDleGDlOGDGmcABuCxgeCwsJ5nAATYqNinqWcAA+uToLxnAANXYXS3aAADZWl02GgABNmH2KhPaQAE2K3ZgmppAAbgq43gqqqbaQAE2qnYsbBpAAUgc3BpcjVqAAPhgL43agADYXJ1QWoACiDgpq7gpr7gpqh6agADIO2DpmoABNGD0LPxagAG4KWH4KSkL2sABu+8jOWcqDBrAAkg4LC44LCC4LBFawACVmVlawAG4LmA4LiBkGsABuCkv+Ckt/BrAAK2jCVsAAUgc2F0dUZsAAcg4K6o4K6fOG0AA3dhdDltAAQg64+ZXW0AAyDVhn9tAAbhgIDhgLnRbQAJIOCqueCri+Cq+W0ADSDhg6Phg5zhg5Phg5ADbgAG4KuN4KquHG4ABuC5g+C4mTBuAAPhgYpLbgANIOCmquCnjeCmsOCmpFJuAAQgZ2xl7m4ABuCng+CmpPtuAAQg4YCAkW8ABuOBguOCipVvAALVptpvAAbguKvguKXsbwAJ4Lix4LmJ4LiHLnAAAtWuY3AAA+GDq2hwAAcg2LPYp9iqrnAACiDgpK7gpL7gpKjLcAAJ4Kam4KeN4KanznAACeC5iOC4suC4h+twAAbhgIDhgLoCcQAKIOGDm+GDkOGDlxpxAAbgpL/gpKZXcQAHIOCuquCvhn1xAAbgprDgpr6ccQAFIHbhu4HVcQAG4Lit4LiB4HEABNio2YgJcgAFINmI2YJEcgAD4LC3RnIABSBkaWduq3IABuC5gOC4q99yAAbtlZzri6TvcgAD4YCwHHMABuClh+CklVRzAAPgrqiGdAAHIOCukuCusKp0AANpYWmtdAAE0LLQtcZ0AAbgpILgpKfMdAAJINin2YTZhtin0HQADCDgqrXgqrDgq43gquN0AAkg2KzZhdmK2LkidQAGIHfhu41uX3UABSBj4bqjmHUACeGDkOGDnOGDmAV2AANiaXIudgAHINW61aXVv+F2AAbguKHguLXmdgAHINW+1aXWgBh3AAPhgIYkdwAG44Gj44Gm1XcAA+Crg913AAPslZgReAAEb3Jhbj14AAog4Kq54KuL4KqvAXkAAtWqF3kABuCqo+Crh0B5AAQgSWxz33kABuGAseGArPJ5AAbgsL/gsLUnegAE2K3YsZ56AAPkupKgegAG7ZWY7JestHoABCB2aWPJegAGaXNzZW50RHsABNaA1b5NewAFINuB24xcewAG4K6+4K6vnnsAA8O8ZNB7AAzgrr/grqrgr43grqoJfAAG4LC+4LC1QHwADOCljeCkr+Cli+CkgkN8AANvbmOZfAANIOCkleCksOCkqOCkvt98AAQg4YOmhH0ABuCmuOCmrvB9AANib2cufgADIOq3UX4ABuCviOCulXt+AAkg4YOb4YOY4YN9fgAG4Kaw4KeHxH4ABCDhgJn7fgAHIOGDo+GDpCV/AAog4Ka44KeN4KasSn8AA+CqtwuAAALgvVCAAAQgd2l0dIAAA+Cqh4aAAAQgaGF3lIAABuCkteClgGaBAAQgw6lnfoEAA2thc7WBAAPlvoVGggAGIGluc2FuR4IAA2Rvc0iCAARwcml0lYIAA+GAlqaDAAN0cm/qgwAC1Yb5gwAJ4KSo4KWN4KSkM4QAA3NhbrSEAAkg2LPYp9iq2r5LhQAHIOCqnOCri7SFAAPgsYP6hQAJ4KqV4Kq+4KqwmoYABuGAlOGAuuiGAAnsoIHsnLzroZz7hgAJ4LCk4LGN4LCkxIcABtC+0LvQtkCIAAbguLLguJR0iAAFIGhpbmGkiAAHIHJhaXNvbqqIAAbYsdin2YXDiAAD6Imvx4gAByDgqoXgqqjJiAAP4YOQ4YOb4YOY4YOQ4YOcqIkABuCwv+CwuLSJAAsg0L7RgtC90L7RiMqJAAN1bnkQigAG4Kqk4Kq/P4oABuClh+CkqGKKAANuaXS/igAHIOCuteCvh5qLAAVpdmVudKGLAAQga2F3z4sAAkFr+YsAByDRgNCw0LL/iwAHIOCquOCqsEuMAARpbmR1uYwAByDgsLjgsK7ljAAE4bqhbyuNAAUg0LTRgIyNABYg4YOQ4YOT4YOQ4YOb4YOY4YOQ4YOclY0ABuGDo+GDpGGOAAcg2YTYptuS0I4ABOG6qW0vjwAG2KfZhNit448AA2RlawGQAAPrgqAzkAAD4bqzZZAAA2tpbFiRAAVhaXNvbp6RAAbgqoLgqqfQkQAF4bqxbmfwkQAD4YCRBpIACiDhg5fhg5Dhg5wIkgAG4LmA4Liqe5IAByBwaOG6o2mCkgADZWlu9JIABCDhgJ4FkwAJ4KSu4KS+4KSoDZMAByDZiNmC2K9ukwAG1aXVttaBnZMADtW41oLVqdW11aHVtNWiepQABNC/0LDWlAAKIOGDm+GDmOGDm5aVAAzgpL7gpKrgpY3gpKTJlQATIOCkieCkqOCljeCkueClh+CkgvaVAANkYXIylgATIOCkteCljeCkr+CkleCljeCkpLuWAAQg4YCQ65YABCBxdXnslgAJ4Kq+4Kqw4KuL75YABCBldG0ElwAG4LiV4LmICZcABNmE2K8clwAFIGRvxJ90lwAG4K6q4K+NiJcABeC4seC4opcABuCrh+CqrhmYAAbguYnguKdYmAAJINuB2YjYptuSeZgABuClgeCkt3CZAAhsaWNoa2VpdI6ZAAYgZGViZW4+mgAI0L7RgdGC0L6KmgAJINW01aHWgNWkaJsABSDYo9itdJsABu+8jOW5toWbAAbguKLguYzzmwAG4KWN4KSgOpwAAm52QpwABuC4o+C4o3+cAALVs7mcABAg4YOX4YOQ4YOV4YOY4YOh3ZwAA25pcn2dAAQgbMO95J0ABCB0b3congAM4YOU4YOX4YOY4YOhQZ4ACeGDneGDoOGDmEKeAANlYW5lngAG4Liy4Lie554ACeCqteCrgeCqggKfAAbZhNin2YtenwAD5Lilap8ABEFsbGV8oAAG4Kaq4Kawj6AABNmK2YepoAAG4KS44KSw16AACeGDnOGDlOGDnCShAAVUb2RvcyKiAAPgpINuogAFINWh1aYVowADaXdhQKMABGFiYXRnowAD5bCKeaMABtin2YXYqTWkAAbrtoDthLBWpAAFINio2LlcpAAFINio2r5ipAAKIOCkruCkvuCkri2lAAkg0LvRjtC00Lh0pQAIIGh1bWFub3OepQAJ4KSa4KS+4KSwHaYAByBiZWluZ3NvpgAJ4KSk4KWN4KSvQacAA+GDreGnAA0g0LTQvtC70LbQvdGLvKgABiBuaMOibhGpAAnhgIThgLrhgLgbqQAHIOCmuOCmlS6pAAkg1brVpdW/1oQ3qQACpqyOqQAFYmVuY2jEqQAG4K6/4K6uYqoACiDgpobgppvgp4eGqgAQIOCkmuCkvuCkueCkv+Ckj/OqAAngpKbgpY3gpKdTqwAI0LXQu9C10L11qwAHIHBo4bqpbbGrAAUgc2luaCCsAAQgbmFjuK0ABuCkv+Ckmt2tAAbgsYHgsKYbrgAEb3dlZCmuAAMgemlcrgAIIGthcsWfxLFgrgAG4YCK4YC6q64ACCBkb2l2ZW50sq4ACyDYp9mG2LPYp9mG7a4AByDYp9i52KoWrwAJ4Kau4Ka+4KaoRa8AAyBZdV2vAAkgZGVyZWNob3PwrwAJ4K6x4K+N4K6qCLAABNi22YU6sAAE2KrYqECwAAngrq7grr7grpVMsAAHINC00YDRg2iwAAngrprgr43grppxsAAFIG3hu428sAAFdWFsZXPJsAADaG9uc7EABNC30YP1sQAG0LLQsNGFIbIACiDgsLXgsL7gsLBPsgAQIOCmruCmvuCmqOCngeCmt1qyAAbgpL7gpK2bsgAJ4LmB4Lil4Liw5rIABCDhgJzmtAAJ4Ka44KeN4Kak67QAByBzb2xsZW5AtQAEIOGAlRC2AAcg7ZWc64ukEbYABuC4seC4lS22AAbgq4vgqqhhtgAHINin2YbbgQq3AAbgsILgsKpFtwAE2YrYuaO3AANhdWTetwADYXlu6LcABWFyYWFu+bcACiDgroXgrrXgrrDuuAAEYXBhcxe5AAcg1bDVodW+J7kAByDgpLjgpKZmuQACbG2luQAG44Gq44GE6LkAA+uwmwi6AAUg2YjYr1a6AARpYnJloboAA+CklNy6AAUgdHLDrTW7AANwaXKmuwAG4KeA4KaotbwABuC5geC4pc+8AAPmjogevQAG1aHWgNWqR70ABNGB0L5RvQADaGV5U70ACyDYp9mE2YbYp9izi70ABCDtlolovgADIMOyhb4ABGluYW4TvwAEIGhpdiq/AATYr9uMNr8AA2dhdO+/AAbgpLbgpYC3wAAE0LDRjsfBAAN0aXIgwgAGIGPhuqduUsIABti52KfZhWDCAAog4Kq44KuN4Kq1tsIACeCuqeCusOCvjSXDAAkg2YjYp9mE2K1FwwAM4KWB4KSm4KWN4KSnZsMABNiy2KfLxAAEaWthchHFAAcg0J7QvdC4bsUAAyDDrNbFAAkg4Kqc4KuL4KoTxgAE2YjYrVHGAAbYp9io2LGhxgAG4K+B4K6q5MYABSBiZWdlRMcACyDQv9GA0LDQstCwYMcAAm5mbscAA+yVoGrIAAUg1aXVsoHIAANoYXXEyAAG4YCF4YC60sgACeCqleCrjeCqpCzJAAbguJzguKVkyQAKIOCmpOCmvuCmgYfJAAcg2obYp9uB38kADOGDmOGDkOGDnOGDmP3JAAblhbPns7siygALINWr1oDVpdW21oE8ygAI0L7QsdC+0LSKygADa3VtxMoAD+CusOCvjeCuleCus+Cvjc/KAARtYW504coABNaE1bYeywAJ4Kqk4KuN4KqwgcsABtWh1bXWgJ7LAAPgsIXpywAHINCx0YDQsIDMAAbguKHguJmizAAJ4Kq+4Kql4KuAG80ABGVpbmdAzQAEIGjDvFnNAATaqdinss0ABuC5gOC4iDvOAAbhgJDhgLlMzgAHmeCvjeCulbzOAAngqqrgq43gqrDJzgAHINC00YPRhUHPAAzgpL7gpILgpKjgpYDmzwAWIOCkquCljeCksOCkvuCkquCljeCkpFzQAAbsnLzrqbBd0AAG4YCQ4YCsbtAADOCupOCvjeCupOCviHXQAAUgdOG7sSfRAAbgp4HgpqRQ0QAG4YCx4YC4tdEABiB04bqhb77RAAbDvHTDvG7e0gADeWV0V9MAAmtwTtQACeC4geC4seC4mVnUAAcgZHJvaXRz/tQABuC4sOC5gSbVAAcgcmF6w7Nub9UABuGAkOGAunnVAARlcmlut9YABuC4o+C4oeLWAAPjgbkm1wAI0LXRgdGC0Yw01wALIGNvbnNjaWVuY2US2AAG4K6/4K6qotgACeC4oOC4suC4nubYAATYp9mIkdkAByDVotWh1bYI2gAKIOCkteCkv+CkmoraAAkg2K3ZgtmI2YKj2gACcm7A2gAG4Kaw4KajYtsAA2F3a3/bAAngqrDgq43gqrXt2wAHIOCkrOCksOPcAARt4buNJd0ABuCqsOCquJHdAAcg2b7bjNiv0t0ACeCwsuCxjeCwsvPdAALhiNjeAATYsduSHt8ACSDVq9aA1aHVvkzfAAzgp4Hgpqbgp43gpqeT3wAJ4KWN4KSk4KSw1N8ACeCml+CnjeCmsPXfAAUg2KLYsv3fAAcgxJHhu5FpdeAABCDhgIW94AACc3ET4QAG4YCv4YC2cOIAA3ZpY7DiAAPgqqCy4gADd2lz0eIADOCuv+CuqeCvjeCusVTjAAzgpq3gpr7gpqzgp4f84wAHIGLhurFuZ6vkAAkg2qnYsdmG2KfM5AAQIOCuteCvh+Cuo+CvjeCun/fkAAbgpK7gpYeh5gACV2+75gAEIOGDo6rnAAQg7JaRIOgABuCqteCriznoAAPDrG7u6AAFZXJla2Eu6QAC4LzI6QAHIOyeiOyWtPPqAAzgpL7gpKTgpY3gpK5t6wANINC/0L7RgdGC0YPQv87rABAg4KS14KS/4KSa4KS+4KSwGOwAByDYr9mI2LMi7AADemFsp+wADOCwguCwpOCxjeCwsMHsAAcg4Ka44KeBLO0ABSBoYXJlCu4ABSBr4buNm+4ABSB0w6Jt7e4ACeCuruCuvuCuqWTvAAsg1bjWgtW21aXVtn3vAAUg2LnZgmjwAAJoawzxAAZsZXJpbmUP8QAKIOCwteCwv+Cwt4jxAAbgqrDgqqOl8QAHIOGDlOGDpc/xABMg4YOb4YOY4YOb4YOQ4YOg4YOXRvIABtC+0LLQta3yAAYgxJHhu4FI8wAG4LC/4LC3hfMACSDZvtuM2K/Yp4bzAAbgqr7gqqXn8wAFINi52LJP9AAJ4KSo4KWN4KSusvUAA+KAkPH1AAbhgLfhgLpi9gAP4KS+4KSa4KWN4KSv4KS+V/cABSBWZXJuOfgAA3RpbrD4AArVttWl1oDVuNW+zvgACNiq2YXYp9mFz/gAByDgsLXgsLD3+AAGIHTDrG5oo/kABuCxgeCwn675AAcg4K6F4K614/kAECDgpK7gpL7gpK7gpLLgpYeC+gAP4K+I4K6v4K+B4K6u4K+NO/sABCBiw61V+wADc2F57vsABiBoaXZ5bxn8AAbjgYTjgaaP/AAHIOCmruCmqP/9AAPhgJ0O/gAGIHNlcmVzVf4AA2XFn4/+AARhaGlyVP8ADNWh1bbVodWv1aHVtjUBAQQgdMOikQIBBtaA1aHVtjMDAQngpqjgp43gpq5gAwEHINqG2KfYsWcDAQzgpL7gpILgpKjgpL7iAwEHIOCmheCmpyYEAQbguKrguLSABAEHIOCuh+Cur5IEAQngprDgp4fgprCtBQEC1LKaBgEG7ZWY64ukAQcBBNm+24zQBwEEIO2YleAHAQPgvItVCAEM4K6w4K+N4K6V4K6zwAgBBuCkuOCkrf4IAQUgZnJlaV8JAQbgrrXgr4fJCgEG57K+56We3woBDOGDk+GDnOGDlOGDnOEKAQJXYQEMAQbhgJnhgLsuDAEDdGFwRA8BFiDgpLXgpY3gpK/gpJXgpY3gpKTgpL+sDwEJ4YCt4YCv4YC3bxEBBSB34buNeBEBAyDsoWISAQ0g0YHQstC+0LHQvtC02xIBBuC4k+C5jJMTAQN5YWm2EwEJ4YOT4YOY4YOhGBQBDOC4l+C4seC5ieC4hycUAQngsKrgsY3gsLDgFAEFIG5oYXUjFQEDYXVs2BYBCCBnZWJvcmVu4xYBCyDQtNGA0YPQs9Cw/xcBBGlsYWhoGAEEamFsaYQZAQbguJXguLSzGQEI0LTQsNGO0YIXGgEG4YCA4YC8pRoBCCBkaWduaXR5xBsBCiDgsLXgsL/gsLXHHAEFINmI2LbxHAEG2YXbjNixaR0BBtCS0YHQtbAdAQog4KSt4KS+4KS10R0BBLjgsY0DHwEDbnVuHR8BDSDgpJzgpKjgpY3gpK71HwENIOCkhuCkueClh+CkpFAgAQbjgYLjgov5IAEHIG1lbXB1biwhAQog4YOh4YOj4YOaOCEBCiBtZW1wdW55YWlDIgEC4YrUIwEFIFfDvHL3IwEM4KSV4KWN4KSk4KS/3iQBBtmG2KfYswknAQ0g4Kao4Ka/4Kav4Ka8VCcBDOGDmOGDoeGDo+GDpKcnAQjVuNaC1bbWhKUoAQQg4YCWqygBEyDgpIXgpKfgpL/gpJXgpL7gpLDwKAEFINiz2YQFKQEJ4KWN4KSv4KWLSCkBAuGL3ykBA+W8nwEqAQjVodW61aHVvzsqAQQg4YCGJisBCiDgpLLgpL7gpK1IKwEEaXlldJwsAQzgpL/gpJXgpL7gpLA4LQEJINuB2YjYptuMTS0BBuGDmOGDrR0uAQbguJXguLi1LgEEIGXFnykvAQjVodWi1aHWgAgwAQbRgdGC0L4NMAEKIOCwuOCxjeCwtTUwAQcgxJHhu4F1kzABBuCmueCmozsxAQYgYsOsbmgIMgEHIOCumuCurosyAQN3aXSkMgEE2Yjaqe8zAQnhgK/hgLbhgLhvNQEHIOCuruCuqfE1AQcg4KqF4KqngjYBByBsaWJyZXOPNgEHIOCuieCusKw2AQLhiew2AQR04buN0TcBDOCkv+Ckt+CljeCkoCk4AQngpqTgp43gpqxMOAEHIOCmheCmqtk4AQJyaOE4AQUgaGVuZDA5AQQg7YOcEDoBCyDVvtWl1oDVodWiHzoBBuOAguS7lvU6AQVpbmFuZAg7AQngqprgqr7gqrBxOwEGw6p0cmVzIj4BBWlndWFs9j4BDOC4lOC5ieC4p+C4ooI/AQngsYHgsKjgsYG6PwEZIOCuteCvh+Cuo+CvjeCun+CvgeCuruCvjXlAAQngpL7gpLXgpYcgQQEC4LugQQEM4YOj4YOa4YOY4YOhskEBBtWh1b/VvrpBAQzgpr/gppXgpr7gprDTQQEG4LCw4LCj+kEBBWJvZ2JvFUIBA+GBj3xCAQbguKrguKOQRAEKIOCmuOCmleCmsppGAQTZhNitjEcBA2hhawBIAQbjgavjgaRkSAEE24HbjG9IAQzhgJnhgLvhgKzhgLjsSAEG4YOV4YOXakkBCeGDm+GDkOGDnMxJAQjRgNCw0LLQsM9JAQXhurNuZ1hLAQog4Kqu4Kq+4KqoxksBCCDhu41t4buNeEwBCeGAhOGAt+GAundOAQzhgK3hgK/hgIThgLqyTgEEIHPDrN5OAQngqq7gqr7gqqg/UwEG4YCB4YC7jlMBBCDqtoyqUwEG4KeB4Kam01MBCiDgrqrgrr/grrF3VAEQIOCqpOCrh+CqruCqo+Crh4NUAQYgbeG7jWkfVgEDZ2JhRVYBCeCqpOCrjeCqtSlXAQnhg5Dhg6Hhg6xxVwEG0LzQvtC8JFkBBuS7luS7rGdZAQQgd2FtrlkBDOCqguCqpOCrjeCqsEhaAQRicmVzbFoBBCDsobTcWgEG4LiZ4LiyUl0BCyDRgdCy0L7QtdC8iV0BCyDYp9mG24HbjNq6wl0BBSBoYXRp/14BBCDhgJHLXwEJ4K+B4K614K6wdWABD+CkqOCljeCkpOCljeCksKpgAQPhgILqYAEHINio2LHZiA5hAQnhgJ7hgIrhgLpCYQEDeWF5RWEBByDgrongrqOvYQEFIHdhbWWnYgECrqSvZAEDcWFu6WUBCeCqqOCrjeCqrlxmAQbgr4vgrqS4ZwEG4YCe4YCwEGgBCeCqt+CrjeCqn29oAQkg1aHVptWh1b81aQEJ4YCR4YCs4YC4N2kBCiDgqoXgqoLgqqTZaQEG4K+K4K6wTmoBBCDDqG7hawEJ4K6/4K6v4K+IBGwBBtC/0LDRgjBsAQcg4LiV4LmISGwBCeCquOCrjeCqqldsAQRuZGFugGwBCeCkuOCljeCkqspsAQcg1aHWgNWqzmwBGSDhg5Dhg5Phg5Dhg5vhg5jhg5Dhg5zhg5g9bQEJ4KuL4Kqo4KuAnW0BBSB0cm9uQm8BBSBvcmFuSHABBNmE2YaTcAEM44Gr44Gk44GE44GmyHABBGFrxLGwcQENIOCkuOCljeCkteCkpOVxAQsg2KjYsdin2KjYsRtyAQbkuIrkuIDocgEFIGFnaXIfcwETIOGDl+GDkOGDleGDmOGDoeGDmGx0AQkg2KLYstin2K+xdQEFIGFub3Q9dgECR2JadwEHINin2YbYs0J6AQThu41pjnoBBtmE2YrZh057AQRpcGFzWHsBEuCuteCusOCvjeCuleCus+Cvjat7AQnguKPguKPguKHEewEJ4YCQ4YCt4YCvIX8BECDgrqrgr4bgrrHgr43grrGmfwEFIHdvdGUCggEKIOCqreCqvuCqtRyEAQbgpJXgpK5whAEG4YCb4YC+c4QBCiDgpK3gpL7gpIh3hAELIGNvbmNpZW5jaWHShAEFINWu1bZbhQECcmukhQECd2vChQEG2YjZitmG6oYBBuGAleGAuguHAQbgppXgprJiiAEJ4YOY4YOh4YOYr4gBCeGDmOGDnOGDk+OIAQggcXV54buBbniJAQngr4jgrpXgrrPWiQEG4YCW4YC8A4oBBuOBquOCiQuKAQ0g4KSF4KSo4KWN4KSkIIsBCiDgqqzgqoLgqqeGjAEJ4KS14KS/4KSmS40BCeCwpOCxjeCwtW6NAQbgpLDgpLjnjgEJ4Lir4LmI4LiHAY8BCiDgpqzgpr/gpqxDjwEHIGVzcHJpdHyPAQVhbmdhdI+RAQXgvIvgvcSRAQNnYWLQkQEE2LHZhgWSARAg4Kaq4KeN4Kaw4Kak4Ka/7ZIBBuGDmeGDlc2TAQ0g4KqF4Kqn4Kq/4KqVEpQBBCB6YW9wlAENIOCmnOCmqOCnjeCmrn+UAQThu691pZQBD+Cuv+CusuCvgeCuruCvjRaWAQcg4LCc4LCoSZYBCeGDmOGDoOGDocuWAQjWgNWh1bbWhKCZAQRsbHVug5sBByDgqqzgqoKUnAELINiv2YjYs9ix25L/nAEG4LiX4LiYcJ8BA+yXhO6fAQzgpr7gpqfgp4DgpqhEoAEEIOyynNGjAQRlcnNh4aMBBtin2KravvClAQzguYDguIHguLTguJS5pgENIOCkuOCkruCkvuCkqOymAQNpdnkQpwEHIGVudmVyc1OoARMg0L7RgtC90L7RiNC10L3QuNC4o6gBBSDahtinOakBBSBkaGFtSqkBCCBoYXJla2V0zqkBBtWl1oDVvtysAQJZdb2tAQzguYDguKvguJXguLgrrgEI2LnYp9mF2YS4rgEGIGjhu691xa4BCOCqt+CrjeCqg68BByDguYHguKWlsQED4KqD97EBBSBuYWlzF7QBCeCxgeCwsOCxgSq0AQRUb3VzubQBCtC+0YHRgtGD0L9JtQEEYWNlbtG1AQggaHVtYWlucwG2AQUgeeG6uSC2AQVyb2l0c2e4AQR1bmlhALkBA3BpcKi5AQngsL/gsILgsKrHuQEWIOGDl+GDkOGDleGDmOGDoeGDo+GDpNS5AQbhgJThgL4/uwED5YWEwbwBBGFtaXJ6vQEG4LmC4LiZZL4BCiDgpoXgpqrgprCEvgEM4K6/4K6p4K6w4K+N9L4BA8yBbqfAAQcg4K6u4K6kvMABECDgpqjgpr/gpq/gprzgp4clwQEDZ2ly+8EBDSDgqpzgqqjgq43gqq6hwgEFb3J0YXI8wwEEIGxsaaTEAQzhg5Dhg5Xhg5jhg6GpxAENIOCkruCkvuCkqOCktcnEAQ0g2KfYudiq2KjYp9ixGcUBCeCmsuCnh+CmsG7FAQbgpKTgpKjsxgEG66as7JeQhsgBCeCqsOCrjeCqpCHKAQRjaG9ubcoBDOGAseGArOGAhOGAurrLAQzgrr7grpngr43grpUVzAENINW01aHWgNWk1avVryLNAQNpa3JLzgEEIOGDkNfOAQUg2KzZhb/PAQngr4Hgrqrgr41i0AEHIE1lcmVrYZbQAQbgpLDgpKTd0QEG0L7QuNC9QtQBAnFt4dUBEyDhg5Thg6Dhg5fhg5vhg5Dhg5wE1gEP4YCx4YCs4YCE4YC64YC4UtYBDOCusOCvgeCuruCvjQTXAQNsdW6U2gEG4KSa4KSwntsBCeGDmOGDoeGDmdrbAQngpL7gpILgpLZj3QEGY2llbmNlWt4BBNuB25Jq3gEDw7luwuABBGFyZWsH4gENIOCwteCwvuCwsOCxgb7iAQNuaWTi4gEDecOoJ+MBBuGAgeGAvE7kAQbgsK7gsYHX5AEJ4Kaa4Ka/4KakbeUBByDhgJbhgLwy5wEFIHJlYXNp5wEWIOCuheCuteCusOCvjeCuleCus+Cvje/nAQYgR2Vpc3Rt6AEG4Li04LiaPukBA3rDsz/pAQPguI+A6wELINGA0LDQt9GD0LyG6wEJINWr1oDVpdW29uwBBuiHqueUsXjuAQkg0LHRgNCw0YKD7wEG0L7QtdC8A/IBDOCvgeCuteCusOCvjQ/yAQRn4bq5Q/IBCeGAiuGAuuGAuAf1AQcg4LCq4LCwhfUBCeCrjeCqpOCqv2r2AQkg0YHQstC+0LH4+QEI0YDRg9Cz0LBa+wEHIOGAmeGAvbj7AQbguITguKcW/AEFIGhha2kn/gEJ4Kat4Ka+4KasXP4BCeCwsOCxjeCwpP7/AQUgeOG7rXwAAgngsYHgsKTgsYtPAgIM4LmB4Lir4LmI4LiHqwICBNGC0LIwBQIG4YCc4YCsSQYCDSDgsLXgsL/gsLfgsK9ABwIFYWtueWE3CAID4LqyRgkCBtix2YjYrX4LAgzQtNCw0Y7RgtGB0Y/+DQIG4Li04LiqKRICDOC4mOC4o+C4o+C4oegXAg/grqjgr43grqTgrr/grrDUGAINIOCquOCqsOCrjeCqtYoZAgngpJzgpL7gpKSOGQIEaXZ5b7gZAgYgYWtpbGn/GQINIOGDkOGDpeGDleGDl7waAgcg4Kqc4KqoPx0CCeC4l+C4mOC4tLwdAgbjgozjgbCtIQIQIOCkheCkqOCljeCkpOCksOQiAgbkurrnlJ82IwIG4Lij4LiysiMCBHVuYWv0IwIG4YCA4YC7MyUCAkxs3iYCECDhg6Phg6Thg5rhg5Thg5H8JwIRINWr1oDVodW+1bjWgtW21oQ1KgIHIOyekOycoAUrAgNhYnRaKwIEYWt1bhAsAgcg7J246rCEfC0CCeGDleGDlOGDlwgwAgPhgY2rMgIJIGluc2FubGFyHTMCCeCmvuCmpuCmvi4zAgbgp4vgpq3YNwINIOCmheCmp+Cmv+CmlcQ6Agcg4LCo4LCXxz4CAuGMzD8CBSBrYXJkoEACBWF6w7NurEECA+i1i/RFAgog4YOb4YOY4YOccEkCDSDhgJbhgLzhgIXhgLqQSQIC4L4KSwIDVG9kh0sCBtC90L7RiPpNAgggaWd1YWxlc05PAgPgupkmUQIS4K6j4K+N4K6f4K+B4K6u4K+N9lICAyDVoXtUAgngrqPgr43grqrgVQIFIE1lcmULVgII2K3ZgtmI2YIWWQIPINC00L7RgdGC0L7QuNC9RFkCECDgqrXgqr/gqprgqr7gqrBoWwIQIOCkrOClgeCkpuCljeCkpzBfAgbbgduM2rrPYQIG2YXZitixxWICByDRgNC+0LY9YwIWIOCmuOCnjeCmrOCmvuCmp+CngOCmqONnAgQga8Ot72kCDOCng+CmpOCnjeCmrItqAgnhgJvhgL7hgK0+awIG4KSk4KSDJ2wCByBiaXJiaXLxbQIDZ2VnoHMCA3LDrbt1Agcg4K6a4K6Vi3YCA+GAj5x3Ahkg4KS44KWN4KS14KSk4KSC4KSk4KWN4KSwgXgCDOCviuCus+CvjeCus0t9AgTQktGBan4CCeGAm+GAseGAuJJ+Agog4YOh4YOY4YOc438CCeGAnuGAseGArDSAAgMgw6pIgAIKIOCwuOCwguCwqiWCAgcg7ISc66GcN4MCA2Rvdz+DAgYgYmVnZWeUgwIDYWtuiYUCGSDgpKrgpY3gpLDgpKTgpL/gpLfgpY3gpKDYhgIG2LLYp9ivbIgCBWFsaXdh5YkCByDgpq7gprCciwIG1oDVodW+IY4CA+iDnpOOAgcg2LnZgtmEcI8CCNaE1bbVpdaAvJICByDgpJfgpYyilQIFIHNhd2HclwIG44CB55SfiZkCCeCkp+Ckv+CklZKZAgVpcHRpciCbAgog4KSX4KWM4KSwIpsCBCDhgJ1KogIWIOCkpOCljeCkr+CkvuCkguCkqOClgCqmAgbgq43gqqCmpgIDVG91HKgCDSDgpongpprgpr/gpqQTqQINIOGDpuGDmOGDoOGDoYOrAgzhgJDhgK3hgK/hgLeVrwIG2YXYp9mFS7MCBJvhg5CftAIM4Lir4Lil4Liy4LiizbQCByDgpKzgpYH2uAIEIHppaCm5AgVhcmxhcsS5Agbgpr/gpq8KugIIIGVuZG93ZWRTuwIG2YjZhNivAb0CByDhgIDhgLv8vgIQIOCuqOCun+CuqOCvjeCupHnCAgggZnJhdGVybkPEAgPgvaY8xgILINWG1oDVodW21oTjxwIFIEJyw7ytyAIKIOCqnOCri+Cqh5bLAgLhjdvOAgNnYXUl0wIG44KM44GmH9YCDOCuvuCun+CvjeCumhXYAg0g4LiV4LmI4Liy4LiHLNkCCeGAreGAkOGAumvfAgcg7ZaJ64+ZJeACBcO8cmRlXeMCByDDqnRyZXPu5AIJ4KqV4Kqw4Kqj8ukCBtGI0LXQvW/qAgcg4YCe4YCthOwCBtWl1b/WhNPsAgcg7KCV7IugS+0CCyDYqNq+2KfYptuMnvECBuOBquOBjG/1AgRvdcOpNPgCBuC4lOC4tKz4Agog4Kq14Kq/4KqasvgCByBiYWvEsW0k+gIFIMOgdGn0+wIGIGthcmRlqwQDEyDgpqTgpr7gpoHgpqbgp4fgprD2BAMHIOCmhuCmmjYGAwbshLHqs7z3DAM="
+  };
+
+  // --------------------------------------------------- text to bytes
+  function utf8(text) {
+    const out = [];
+    for (const letter of text) {
+      const c = letter.codePointAt(0);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xC0 | c >> 6, 0x80 | c & 63);
+      else if (c < 0x10000) out.push(0xE0 | c >> 12, 0x80 | c >> 6 & 63, 0x80 | c & 63);
+      else out.push(0xF0 | c >> 18, 0x80 | c >> 12 & 63, 0x80 | c >> 6 & 63, 0x80 | c & 63);
+    }
+    return out;
+  }
+
+  // --------------------------------------------------- the splitting rules
+  const ENDING = String.raw`(?:'(?:[sdmtSDMTſ]|[lL][lL]|[vV][eE]|[rR][eE]))`;      // 's 't 'll 've
+  const RULE = {
+    old: [
+      ENDING,
+      String.raw`[^\r\n\p{L}\p{N}]?\p{L}+`,             // a word is a run of letters
+      String.raw`\p{N}{1,3}`,
+      String.raw` ?[^\s\p{L}\p{N}]+[\r\n]*`,
+      String.raw`\s+$|\s*[\r\n]|\s+(?!\S)|\s`
+    ],
+    now: [                                              // a word is letters AND marks
+      String.raw`[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+` + ENDING + "?",
+      String.raw`[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*` + ENDING + "?",
+      String.raw`\p{N}{1,3}`,
+      String.raw` ?[^\s\p{L}\p{N}]+[\r\n/]*`,
+      String.raw`\s*[\r\n]+|\s+(?!\S)|\s+`
+    ]
+  };
+  const split = (text, which) => text.match(new RegExp(RULE[which].join("|"), "gu")) || [];
+
+  // --------------------------------------------------- the lists
+  // Packed as: length, bytes, rank in three bytes. The rank is the place in the
+  // list and also the token's number.
+  function unpack(packed) {
+    const raw = atob(packed), list = new Map();
+    for (let i = 0; i < raw.length;) {
+      const end = i + 1 + raw.charCodeAt(i);
+      list.set(raw.slice(i + 1, end), raw.charCodeAt(end) | raw.charCodeAt(end + 1) << 8 | raw.charCodeAt(end + 2) << 16);
+      i = end + 3;
+    }
+    return list;
+  }
+  const LISTS = { old: unpack(PACKED.old), now: unpack(PACKED.now) };
+  const key = (bytes, a, b) => String.fromCharCode(...bytes.slice(a, b));
+
+  // --------------------------------------------------- merging
+  // Returns where the piece is cut, from 0 to its last byte.
+  function merge(bytes, list, share = 1) {
+    const cuts = Array.from({ length: bytes.length + 1 }, (_, i) => i), gone = [];
+    for (;;) {
+      let first = Infinity, at = -1;
+      for (let i = 1; i + 1 < cuts.length; i++) {
+        const rank = list.get(key(bytes, cuts[i - 1], cuts[i + 1]));
+        if (rank !== undefined && rank < first) { first = rank; at = i; }
+      }
+      if (at < 0) break;
+      gone.push(cuts.splice(at, 1)[0]);
+    }
+    const undone = gone.slice(Math.round(share * gone.length));
+    return cuts.concat(undone).sort((a, b) => a - b);
+  }
+
+  function tokenize(text, which, share = 1, list = LISTS[which]) {
+    const out = [];
+    let start = 0;
+    for (const piece of split(text, which)) {
+      const bytes = utf8(piece), cuts = merge(bytes, list, share);
+      for (let i = 1; i < cuts.length; i++)
+        out.push({ from: start + cuts[i - 1], to: start + cuts[i], id: list.get(key(bytes, cuts[i - 1], cuts[i])) });
+      start += bytes.length;
+    }
+    return out;
+  }
+
+  // --------------------------------------------------- whole letters for the screen
+  function groups(text, tokens) {
+    const out = [];
+    let byte = 0, t = 0, letters = "", count = 0;
+    for (const letter of text) {
+      letters += letter;
+      byte += utf8(letter).length;
+      while (t < tokens.length && tokens[t].to <= byte) { t++; count++; }
+      if (count && tokens[t - 1].to === byte) { out.push({ letters, count }); letters = ""; count = 0; }
+    }
+    return out;
+  }
+
+  // --------------------------------------------------- comparing with English
+  const ENGLISH = LANGS[0];
+  const times = (lang, which) => lang[which] / ENGLISH[which];
+
+  function factors(lang, which) {
+    return {
+      length: lang.chars / ENGLISH.chars,
+      storage: (lang.bytes / lang.chars) / (ENGLISH.bytes / ENGLISH.chars),
+      merging: (lang[which] / lang.bytes) / (ENGLISH[which] / ENGLISH.bytes)
+    };
+  }
+
+  function bill(lang, which, { tokens, requests, price, window }) {
+    const each = tokens * times(lang, which);
+    return { each, month: each * requests * price / 1e6, fits: Math.floor(window / each) };
+  }
+
+  // The rule of thumb: four characters to a token. 0.2 means 20% too high.
+  const guessError = (lang, which) => lang.chars / 4 / lang[which] - 1;
+
+  return { LANGS, SCRIPTS, LISTSIZE, SWAP, JOINED, SERBIAN, FORMS, ALL, OPENAI, MAORI, AMHARIC_SPACES, LISTS, RULE, ENDING,
+           utf8, split, unpack, merge, tokenize, groups, times, factors, bill, guessError };
+})();
+// ===== ENGINE:END =====
+</script>
+
+<script>
+const E = ENGINE;
+const el = (id) => document.getElementById(id);
+const int = (v) => Math.round(v).toLocaleString("en-US");
+const two = (v) => v.toFixed(2);
+const pct = (v) => (v * 100).toFixed(0) + "%";
+const plural = (n, w) => int(n) + " " + w + (n === 1 ? "" : "s");
+const money = (v) => "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const lang = (code) => E.LANGS.find((l) => l.code === code);
+const short = (l) => l.name.replace(/ \(.*/, "");
+const EN = E.LANGS[0];
+const WHO = { old: "GPT-4 tokenizer", now: "GPT-4o tokenizer" };
+
+// Every figure that is written into the text, worked out again from the engine.
+function figures() {
+  const hi = lang("hin"), lo = lang("lao"), ge = lang("kat"), S = E.SERBIAN, V = E.FORMS, sw = E.SWAP.find((r) => r[0] === "hin");
+  const list = (name) => E.SCRIPTS.find((r) => r[0] === name), f = E.factors(hi, "now"), g = E.factors(lo, "now");
+  const gain = (code) => two(lang(code).old / lang(code).now), hundred = (code) => int(100 * E.times(lang(code), "now"));
+  const fit = (l) => int(E.bill(l, "now", { tokens: EN.now, requests: 1, price: 1, window: 128000 }).fits);
+  const out = (l) => int(500 * l.chars / l.now), A = E.ALL;
+  return {
+    enNow: int(EN.now), enOld: int(EN.old), hiNow: int(hi.now), hiOld: int(hi.old), enBytes: int(EN.bytes), hiBytes: int(hi.bytes),
+    hiStart: two(hi.bytes / EN.bytes), listOld: int(E.LISTSIZE.old), latinOld: int(list("Latin")[1]), devaOld: int(list("Devanagari")[1]),
+    geoOld: int(list("Georgian")[1]), geoNow: int(list("Georgian")[2]), geOldPer: two(ge.old / ge.chars), geOld: int(ge.old), geNow: int(ge.now),
+    hiLen: two(f.length), hiSto: two(f.storage), hiMer: two(f.merging), hiX: two(E.times(hi, "now")), loLen: two(g.length), loMer: two(g.merging),
+    srPairs: int(S.pairs), srCyrOld: int(S.cyrillic[2]), srLatOld: int(S.latin[2]), srXOld: two(S.cyrillic[2] / S.latin[2]), srXNow: two(S.cyrillic[3] / S.latin[3]),
+    hyGain: gain("hye"), guGain: gain("guj"), hiGain: gain("hin"), loGain: gain("lao"), zgNow: int(lang("zgh").now),
+    laoList: int(list("Lao")[2]), tifList: int(list("Tifinagh")[2]), swA: int(sw[2]), swB: int(sw[3]), joinOld: int(E.JOINED.old), joinNow: int(E.JOINED.now),
+    viRaw: int(V.vieRaw[3]), viNow: int(V.vie[3]), viX: two(V.vieRaw[3] / V.vie[3]), koNow: int(V.kor[3]), koRaw: int(V.korParts[3]),
+    allFiles: int(A.files), allN: int(A.n), allMed: two(A.median[1]), allTwo: int(A.bins[1][2] + A.bins[1][3] + A.bins[1][4]), allFive: int(A.bins[1][4]),
+    allCheap: int(A.cheaper), allSame: int(A.notBetter), allLangs: int(A.languages), billHi: hundred("hin"), billBo: hundred("bod"),
+    fitEn: fit(EN), fitHi: fit(hi), fitLo: fit(lo), outEn: out(EN), outLo: out(lo), guessLo: pct(-E.guessError(lo, "now")),
+    miA: int(E.MAORI[0]), miB: int(E.MAORI[1])
+  };
+}
+
+function showTab(name) {
+  for (const t of ["look", "und", "build"]) el(t).classList.toggle("hidden", t !== name);
+  el("tabLook").classList.toggle("tab-active", name === "look");
+  el("tabUnd").classList.toggle("tab-active", name === "und");
+  el("tabBuild").classList.toggle("tab-active", name === "build");
+}
+function table(id, head, rows) {
+  el(id).innerHTML = "<tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map((r) => "<tr" + (r.cls ? ' class="' + r.cls + '"' : "") + ">" + r.cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("");
+}
+
+// ---------------------------------------------------------------- the cut text
+let chosen = "hin";
+const QUICK = ["hin", "ben", "tam", "arb", "cmn_hans", "lao"];
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const isRtl = (l) => l.script === "Arabic";
+
+function paint(id, l, which, share) {
+  const tokens = E.tokenize(l.text, which, share), box = el(id);
+  box.lang = l.tag; box.dir = isRtl(l) ? "rtl" : "ltr";
+  box.innerHTML = E.groups(l.text, tokens).map((g, i) =>
+    '<span class="t ' + (g.count > 1 ? "cut" : i % 2 ? "b" : "") + '">' + esc(g.letters) + (g.count > 1 ? "<sub>" + g.count + "</sub>" : "") + "</span>").join("&#8203;");
+  return tokens.length;
+}
+function renderText() {
+  const l = lang(chosen), share = el("sShare").value / 100, step = share === 1 ? "tokens" : share === 0 ? "single bytes" : "pieces so far";
+  el("vShare").textContent = Math.round(share * 100) + "%";
+  const show = (n, unit, v) => { el(n).textContent = int(v); el(unit).textContent = step; };
+  show("nEn", "uEn", paint("cEn", EN, "now", share));
+  show("nOld", "uOld", paint("cOld", l, "old", share));
+  show("nNow", "uNow", paint("cNow", l, "now", share));
+  el("hOld").textContent = l.name + ", " + WHO.old; el("hNow").textContent = l.name + ", " + WHO.now;
+}
+function pick(code) {
+  chosen = code; el("sLang").value = code;
+  for (const b of el("quick").children) { const on = b.dataset.code === code; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }
+  const l = lang(code), fit = (x) => E.bill(x, "now", { tokens: EN.now, requests: 1, price: 1, window: 128000 }).fits, x = E.times(l, "now"), f = E.factors(l, "now");
+  renderText();
+  const k = (b, s, bad) => '<div class="kpi"><b' + (bad ? ' style="color:#991b1b"' : "") + ">" + b + "</b><span>" + s + "</span></div>";
+  el("kpis").innerHTML =
+    k(two(x) + " &times;", "the tokens of English for all 30 articles, GPT-4o tokenizer", x >= 2) +
+    k(two(E.times(l, "old")) + " &times;", "the same with the older GPT-4 tokenizer", E.times(l, "old") >= 2) +
+    k(two(l.chars / l.now), "characters in a token, GPT-4o tokenizer. English has " + two(EN.chars / EN.now)) +
+    k(fit(l) + " copies", "of the 30 articles fit in 128,000 tokens. English: " + fit(EN));
+  el("lookNote").innerHTML = l === EN ? "English is the yardstick here: every other language is compared with it." :
+    "The four figures are for all 30 articles, counted with tiktoken: <b>" + int(l.now) + "</b> tokens in " + l.name + " against <b>" + int(EN.now) +
+    "</b> in English. That splits into text length " + two(f.length) + ", bytes per character " + two(f.storage) + " and merging " + two(f.merging) +
+    ", each compared with English. Step 4 of Understand explains the split.";
+  const o = E.factors(l, "old"), why = (name, a, b) => ({ cells: [name, two(a), two(b)] });
+  el("whyName").textContent = l.name;
+  table("tWhy", ["against English", WHO.old, WHO.now], [why("length of the text", o.length, f.length), why("bytes per character", o.storage, f.storage), why("merging", o.merging, f.merging),
+    { cls: "here", cells: ["all three multiplied", two(E.times(l, "old")), two(x)] }]);
+  renderAll(); renderBill();
+}
+
+// ---------------------------------------------------------------- all thirty
+const ORDER = [...E.LANGS].sort((a, b) => b.now - a.now);
+function renderAll() {
+  const box = el("cAll"), W = box.clientWidth && box.clientWidth < 420 ? 360 : 520, left = W === 360 ? 92 : 142;
+  const top = 26, h = 19, x = (v) => left + 8 + v / 16 * (W - left - 22), y = (i) => top + i * h + 10;
+  let s = "";
+  for (const v of [1, 4, 8, 12, 16]) s += '<line x1="' + x(v) + '" x2="' + x(v) + '" y1="' + top + '" y2="' + (top + 30 * h) + '" stroke="' + (v === 1 ? "#64748b" : "#e2e8f0") + '"/>' +
+    '<text x="' + x(v) + '" y="17" text-anchor="middle" fill="#64748b">' + v + "&times;</text>";
+  ORDER.forEach((l, i) => {
+    const a = x(E.times(l, "old")), b = x(E.times(l, "now")), on = l.code === chosen;
+    s += '<g class="rowhit" data-code="' + l.code + '"><rect x="0" y="' + (y(i) - h / 2) + '" width="' + W + '" height="' + h + '" fill="' + (on ? "#f0fdfa" : "transparent") + '"/>' +
+      '<text x="' + left + '" y="' + (y(i) + 4) + '" text-anchor="end" fill="#475569"' + (on ? ' class="pick"' : "") + ">" + short(l) + "</text>" +
+      '<line x1="' + a.toFixed(1) + '" x2="' + b.toFixed(1) + '" y1="' + y(i) + '" y2="' + y(i) + '" stroke="#cbd5e1" stroke-width="2"/>' +
+      '<circle cx="' + a.toFixed(1) + '" cy="' + y(i) + '" r="4.5" fill="#fff" stroke="#f47230" stroke-width="2"/>' +
+      '<circle cx="' + b.toFixed(1) + '" cy="' + y(i) + '" r="5" fill="#257de0"/></g>';
+  });
+  const svg = box.querySelector("svg"), tip = box.querySelector(".tip");
+  svg.setAttribute("viewBox", "0 0 " + W + " 612");
+  svg.innerHTML = s;
+  svg.onclick = (ev) => { const g = ev.target.closest("[data-code]"); if (g) pick(g.dataset.code); };
+  svg.onpointermove = (ev) => {
+    const g = ev.target.closest("[data-code]"); if (!g) { tip.style.display = "none"; return; }
+    const l = lang(g.dataset.code), b = svg.getBoundingClientRect(), px = ev.clientX - b.left;
+    tip.innerHTML = "<b>" + l.name + "</b><br>GPT-4: <b>" + int(l.old) + "</b> tokens, " + two(E.times(l, "old")) + "&times;<br>GPT-4o: <b>" + int(l.now) + "</b> tokens, " + two(E.times(l, "now")) + "&times;";
+    tip.style.display = "block";
+    tip.style.left = Math.max(0, px > b.width / 2 ? px - tip.offsetWidth - 12 : px + 12) + "px";
+    tip.style.top = Math.max(0, Math.min(b.height - tip.offsetHeight, ev.clientY - b.top + 12)) + "px";
+  };
+  svg.onpointerleave = () => { tip.style.display = "none"; };
+}
+
+// ---------------------------------------------------------------- the bill
+function renderBill() {
+  const read = (id, lo) => Math.max(lo, parseFloat(el(id).value) || 0), l = lang(chosen);
+  const o = { tokens: read("iTok", 1), requests: read("iReq", 0), price: read("iPrice", 0), window: read("iWin", 1) };
+  const row = (x, which, cls) => { const b = E.bill(x, which, o); return { cls, cells: [short(x) + ", " + WHO[which].replace(" tokenizer", ""), int(b.each), money(b.month), int(b.fits)] }; };
+  table("tBill", ["text", "tokens per request", "per month", "prompts that fit in the window"],
+    l === EN ? [row(EN, "now", "here")] : [row(EN, "now"), row(l, "old"), row(l, "now", "here")]);
+  const b = E.bill(l, "now", o), e = E.bill(EN, "now", o);
+  el("billNote").innerHTML = l === EN ? "Choose another language above to compare." :
+    "The same work costs <b>" + money(b.month - e.month) + "</b> a month more in " + l.name + " than in English. Only the input is counted here. Answers are billed by the token too, often at a different price.";
+}
+
+// ---------------------------------------------------------------- understand
+function understand() {
+  const some = (codes) => codes.map(lang), ratio = (v) => two(v) + "&times;";
+  table("tMain", ["language", "characters", "bytes", "GPT-4 tokens", "GPT-4o tokens", "GPT-4, against English", "GPT-4o, against English", "GPT-4o tokens per character", "GPT-4o tokens per byte"],
+    ORDER.map((l) => ({ cls: l === EN ? "here" : "", cells: [l.name, int(l.chars), int(l.bytes), int(l.old), int(l.now), ratio(E.times(l, "old")), ratio(E.times(l, "now")), two(l.now / l.chars), two(l.now / l.bytes)] })));
+  el("amhNote").textContent = "The Amharic file separates words with the traditional sign ፡ and not with spaces. With spaces it would need " + int(E.AMHARIC_SPACES[3]) + " GPT-4o tokens and not " + int(lang("amh").now) + ".";
+
+  table("tBytes", ["letter", "script", "bytes in UTF-8", "how many"], [["a", "Latin"], ["ü", "Latin with an accent"], ["я", "Cyrillic"], ["ع", "Arabic"], ["क", "Devanagari"], ["ລ", "Lao"], ["中", "Chinese"]].map(([c, n]) => {
+    const b = E.utf8(c); return { cells: ['<span class="foreign">' + c + "</span>", n, b.join(" "), b.length] };
+  }));
+
+  table("tList", ["script", "GPT-4 list", "GPT-4o list", "used in my thirty by"], E.SCRIPTS.map(([s, a, b]) => ({
+    cells: [s, int(a), int(b), E.LANGS.filter((l) => l.script.split(", ").includes(s)).map(short).join(", ")] })).concat([{ cls: "here", cells: ["all entries", int(E.LISTSIZE.old), int(E.LISTSIZE.now), ""] }]));
+
+  table("tFactor", ["language", "length", "bytes per character", "merging, GPT-4", "total, GPT-4", "merging, GPT-4o", "total, GPT-4o"],
+    some(["spa", "vie", "rus", "arb", "hin", "tam", "kat", "mya", "lao", "bod", "zgh", "cmn_hans", "kor"]).map((l) => {
+      const a = E.factors(l, "old"), b = E.factors(l, "now");
+      return { cls: l.code === "hin" ? "here" : "", cells: [l.name, two(b.length), two(b.storage), two(a.merging), two(E.times(l, "old")), two(b.merging), two(E.times(l, "now"))] };
+    }));
+
+  const S = E.SERBIAN;
+  table("tSerb", ["Serbian, " + S.pairs + " paragraphs", "characters", "bytes", "GPT-4 tokens", "GPT-4o tokens"], [["Cyrillic letters", ...S.cyrillic.map(int)], ["Latin letters", ...S.latin.map(int)],
+    ["Cyrillic against Latin", ...S.cyrillic.map((v, i) => two(v / S.latin[i]))]].map((cells, i) => ({ cls: i === 2 ? "here" : "", cells })));
+
+  table("tGain", ["language", "GPT-4 tokens", "GPT-4o tokens", "times fewer", "OpenAI's greeting, times fewer"], [...E.LANGS].sort((a, b) => b.old / b.now - a.old / a.now).map((l) => ({
+    cls: l === EN ? "here" : "", cells: [l.name, int(l.old), int(l.now), two(l.old / l.now), E.OPENAI[l.code] ? E.OPENAI[l.code].toFixed(1) : "&ndash;"] })));
+
+  const word = "अधिकारों", cut = E.split(word, "old");
+  el("wWord").textContent = word; el("wOldN").textContent = cut.length;
+  el("wOld").innerHTML = cut.map((p, i) => '<span class="t ' + (i % 2 ? "b" : "") + '">' + p + "</span>").join(" ");
+  table("tSwap", ["language", "old list, old rule (GPT-4)", "old list, new rule", "new list, old rule", "new list, new rule (GPT-4o)"], E.SWAP.map(([code, ...v]) => ({ cls: code === "hin" ? "here" : "", cells: [lang(code).name, ...v.map(int)] })));
+
+  const V = E.FORMS, f = (name, v) => ({ cells: [name, ...v.map(int)] });
+  table("tForm", ["the same visible text", "characters", "bytes", "GPT-4 tokens", "GPT-4o tokens"], [f("Vietnamese, as published", V.vieRaw), f("Vietnamese, joined (NFC)", V.vie), f("Korean, in parts (NFD)", V.korParts), f("Korean, joined (NFC)", V.kor)]);
+
+  const A = E.ALL, names = ["fewer than 1.5 times", "1.5 to 2 times", "2 to 3 times", "3 to 5 times", "5 times or more"];
+  table("tAll", ["tokens against English", "translations, GPT-4", "translations, GPT-4o"], names.map((n, i) => ({ cells: [n, int(A.bins[0][i]), int(A.bins[1][i])] })).concat([
+    { cls: "here", cells: ["median", ratio(A.median[0]), ratio(A.median[1])] }, { cells: ["highest: " + A.highestName, ratio(A.highest[0]), ratio(A.highest[1])] }]));
+
+  table("tUse", ["language", "a $100 English bill becomes", "copies in 128,000 tokens", "characters in 500 tokens", "GPT-4o tokens", "guess: characters / 4", "the guess is off by"],
+    some(["eng", "spa", "arb", "hin", "ben", "tam", "jpn", "cmn_hans", "amh", "bod", "lao"]).map((l) => {
+      const g = E.guessError(l, "now");
+      return { cls: l === EN ? "here" : "", cells: [l.name, "$" + int(100 * E.times(l, "now")), int(E.bill(l, "now", { tokens: EN.now, requests: 1, price: 1, window: 128000 }).fits), int(500 * l.chars / l.now), int(l.now), int(l.chars / 4), (g > 0 ? "+" : "&minus;") + pct(Math.abs(g))] };
+    }));
+}
+
+// ---------------------------------------------------------------- build tab: the engine's own source, by section
+{
+  const src = [...document.scripts].map((s) => s.textContent).find((s) => s.includes("ENGINE:BEGIN"));
+  const part = (title) => { const a = src.indexOf("- " + title + "\n"); return src.slice(src.indexOf("\n", a) + 1, src.indexOf("\n  // -----", a)).replace(/^ {2}/gm, "").trim(); };
+  const uses = (rows) => "\n\n" + rows.map(([call, out]) => (call + ";").padEnd(44) + "// " + out).join("\n"), hi = lang("hin");
+  el("codeBytes").textContent = part("text to bytes") + uses([["utf8(\"a\")", E.utf8("a").join(", ")], ["utf8(\"क\")", E.utf8("क").join(", ")]]);
+  el("codeRule").textContent = part("the splitting rules") + uses([["split(\"born free\", \"old\")", JSON.stringify(E.split("born free", "old"))]]);
+  el("codeMerge").textContent = part("merging") + uses([["tokenize(english, \"now\").length", E.tokenize(EN.text, "now").length], ["tokenize(hindi, \"old\").length", E.tokenize(hi.text, "old").length], ["tokenize(hindi, \"now\").length", E.tokenize(hi.text, "now").length]]);
+  el("codeGroup").textContent = part("whole letters for the screen");
+  const f = E.factors(hi, "now");
+  el("codeFactor").textContent = part("comparing with English").replace(/\n+return \{ LANGS[\s\S]*/, "") + uses([["factors(hindi, \"now\")", "length " + two(f.length) + ", storage " + two(f.storage) + ", merging " + two(f.merging)], ["times(hindi, \"now\")", two(E.times(hi, "now"))]]);
+}
+
+el("sLang").innerHTML = [...E.LANGS].sort((a, b) => a.name.localeCompare(b.name)).map((l) => '<option value="' + l.code + '">' + l.name + (l.own === l.name ? "" : " &middot; " + l.own) + "</option>").join("");
+el("quick").innerHTML = QUICK.map((c) => '<button class="btn" data-code="' + c + '" onclick="pick(\'' + c + '\')">' + short(lang(c)) + "</button>").join("");
+understand();
+pick("hin");
+addEventListener("resize", () => { if (!el("look").classList.contains("hidden")) renderAll(); });
+
+// ---------------------------------------------------------------- self-check
+function selfCheckPanel(fn) {
+  const out = []; let n = 0, bad = 0;
+  const t = (label, cond, detail = "") => {
+    n += 1;
+    if (!cond) { bad += 1; console.error("self-check failed: " + label + " " + detail); }
+    out.push('<div><span class="' + (cond ? "ok" : "warn") + '">' + (cond ? "PASS" : "FAIL") + "</span><span>" + label + '</span><span class="m">' + detail + "</span></div>");
+  };
+  fn(t);
+  el("selftest").innerHTML = '<p class="note" style="margin:0 0 8px"><b class="' + (bad ? "warn" : "ok") + '">' +
+    (n - bad) + " of " + n + " checks pass</b>" + (bad ? " &mdash; " + bad + " FAILED" : "") + ".</p>" + out.join("");
+}
+
+setTimeout(() => {
+  const V = figures(), stale = [];
+  for (const s of document.querySelectorAll("[data-v]")) {
+    const want = String(V[s.dataset.v]);
+    if (s.textContent !== want) stale.push(s.dataset.v + ": page " + s.textContent + ", engine " + want);
+    s.textContent = want;
+  }
+  selfCheckPanel((t) => checks(t, V, stale));
+}, 30);
+
+function checks(t, V, stale) {
+  const near = (a, b, e = 1e-12) => Math.abs(a - b) <= e, L = E.LANGS, sum = (a) => a.reduce((x, y) => x + y, 0);
+  const cuts = (l, which) => E.tokenize(l.text, which), sizes = (x) => x.map((k) => (k.to - k.from).toString(36)).join("");
+  const all = L.map((l) => ({ l, old: cuts(l, "old"), now: cuts(l, "now") }));
+  t("every figure written into the text matches the engine", stale.length === 0, stale.join("; ") || Object.keys(V).length + " figures compared");
+  t("30 languages, English first, no code twice", L.length === 30 && EN.code === "eng" && new Set(L.map((l) => l.code)).size === 30);
+
+  // ---- the tokenizer on this page against tiktoken
+  for (const which of ["old", "now"]) {
+    const wrong = all.filter((a) => sizes(a[which]) !== a.l.cuts[which]).map((a) => a.l.name);
+    t("Article 1 is cut exactly where tiktoken cuts it, " + WHO[which], wrong.length === 0, wrong.join(", ") || int(sum(all.map((a) => a[which].length))) + " tokens in 30 languages");
+  }
+  t("the tokens put together give the text back, byte for byte", all.every((a) => ["old", "now"].every((w) => a[w][0].from === 0 && a[w].at(-1).to === E.utf8(a.l.text).length && a[w].every((k, i) => !i || k.from === a[w][i - 1].to))));
+  t("every token has a number from the list", all.every((a) => a.old.every((k) => k.id >= 0 && k.id < E.LISTSIZE.old) && a.now.every((k) => k.id >= 0 && k.id < E.LISTSIZE.now)));
+  t("my UTF-8 agrees with the browser's", L.every((l) => E.utf8(l.text + "😀").join() === [...new TextEncoder().encode(l.text + "😀")].join()));
+  t("with no merging there is one piece per byte", L.every((l) => E.tokenize(l.text, "now", 0).length === E.utf8(l.text).length));
+  t("more merging never gives more pieces", ["hin", "lao", "eng"].every((c) => { let last = Infinity; for (let s = 0; s <= 1; s += 0.1) { const n = E.tokenize(lang(c).text, "old", s).length; if (n > last) return false; last = n; } return true; }));
+  t("no two neighbours that are left could still merge", all.every((a) => { const b = E.utf8(a.l.text); let at = 0; return E.split(a.l.text, "now").every((p) => { const end = at + E.utf8(p).length, mine = a.now.filter((k) => k.from >= at && k.to <= end); at = end; return mine.every((k, i) => !i || !E.LISTS.now.has(String.fromCharCode(...b.slice(mine[i - 1].from, k.to)))); }); }));
+  t("both lists hold all 256 single bytes", ["old", "now"].every((w) => { for (let i = 0; i < 256; i++) if (!E.LISTS[w].has(String.fromCharCode(i))) return false; return true; }));
+  t("the splitting rules lose no character", L.every((l) => ["old", "now"].every((w) => E.split(l.text, w).join("") === l.text)));
+  t("the coloured groups give the text back and count every token", all.every((a) => ["old", "now"].every((w) => { const g = E.groups(a.l.text, a[w]); return g.map((x) => x.letters).join("") === a.l.text && sum(g.map((x) => x.count)) === a[w].length; })));
+  t("the two rules differ on Hindi and agree on English", E.split(lang("hin").text, "old").length > 2 * E.split(lang("hin").text, "now").length && E.split(EN.text, "old").join("|") === E.split(EN.text, "now").join("|"), E.split(lang("hin").text, "old").length + " pieces against " + E.split(lang("hin").text, "now").length);
+  t("all texts are in NFC form", L.every((l) => l.text === l.text.normalize("NFC")));
+
+  // ---- the measured tables
+  t("a token is never less than one byte", L.every((l) => l.old <= l.bytes && l.now <= l.bytes));
+  t("characters, storage and merging multiply back to the total", L.every((l) => ["old", "now"].every((w) => { const f = E.factors(l, w); return near(f.length * f.storage * f.merging, E.times(l, w), 1e-9); })));
+  t("English is 1 by definition and nothing in the thirty is below it", E.times(EN, "now") === 1 && E.times(EN, "old") === 1 && L.every((l) => E.times(l, "now") >= 1 && E.times(l, "old") >= 1));
+  t("Tamazight did not change at all and English lost one token", lang("zgh").old === lang("zgh").now && EN.old - EN.now === 1);
+  t("the swap table starts and ends at the two real tokenizers", E.SWAP.every(([c, a, , , d]) => a === lang(c).old && d === lang(c).now));
+  t("new list and new rule together beat either one alone", E.SWAP.every(([, , b, c, d]) => d < b && d < c));
+  t("the joined rows of the NFC table are the rows of the main table", E.FORMS.vie[3] === lang("vie").now && E.FORMS.kor[3] === lang("kor").now && E.FORMS.vie[0] === lang("vie").chars);
+  t("the Serbian versions have about the same length and not the same bytes", near(E.SERBIAN.cyrillic[0] / E.SERBIAN.latin[0], 1, 0.02) && E.SERBIAN.cyrillic[1] > 1.7 * E.SERBIAN.latin[1]);
+  t("the groups of Step 9 add up to all translations counted", E.ALL.bins.every((b) => sum(b) === E.ALL.n), E.ALL.n + " translations");
+  t("the scripts are only part of each list", sum(E.SCRIPTS.map((r) => r[1])) < E.LISTSIZE.old && sum(E.SCRIPTS.map((r) => r[2])) < E.LISTSIZE.now);
+
+  // ---- the bill
+  const o = { tokens: 1000, requests: 1000, price: 1, window: 128000 };
+  t("the bill grows by the same factor as the tokens", L.every((l) => near(E.bill(l, "now", o).month / E.bill(EN, "now", o).month, E.times(l, "now"), 1e-9)));
+  t("what fits in the window fits, and one more does not", L.every((l) => { const b = E.bill(l, "now", o); return b.fits * b.each <= o.window && (b.fits + 1) * b.each > o.window; }));
+  t("the page shows the language that is selected", el("cNow").textContent.replace(/​/g, "").length >= lang(chosen).text.length && el("nNow").textContent === String(all.find((a) => a.l.code === chosen).now.length));
+}
+</script>
+</body>
+</html>

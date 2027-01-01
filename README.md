@@ -87,6 +87,7 @@ Every lesson is a single, self-contained HTML file with three tabs — 👁 **LO
 - [AIFromZero · Day 83 — TTFT vs TPOT](https://dev48.in/ai/days/day83-ttft-vs-tpot.html) — `day83-ttft-vs-tpot.html`
 - [AIFromZero · Day 84 — Too many tools: tool retrieval](https://dev48.in/ai/days/day84-tool-retrieval.html) — `day84-tool-retrieval.html`
 - [AIFromZero · Day 85 — AI text detectors and who gets accused](https://dev48.in/ai/days/day85-ai-text-detectors.html) — `day85-ai-text-detectors.html`
+- [AIFromZero · Day 86 — Tokens by language: the same text costs 1.59 times as many in Hindi, 9.60 in Lao](https://dev48.in/ai/days/day86-tokens-by-language.html) — `day86-tokens-by-language.html`
 
 ---
 Part of **Zero to Hero** — build something real from scratch, every day: https://dev48v.infy.uk
